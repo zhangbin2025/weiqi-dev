@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+WORKSPACE="${WEIQI_WORKSPACE:-/workspace}"
+REPOS_FILE="${WEIQI_REPOS_FILE:-/opt/weiqi-container/repos.tsv}"
+
+usage() {
+  cat <<'HELP'
+WeiQi development environment
+
+Usage:
+  weiqi init                 Clone missing GitHub projects into /workspace
+  weiqi install              Install locked Node dependencies for projects
+  weiqi update               Fetch and fast-forward clean Git repositories
+  weiqi status               Show Git status for all projects
+  weiqi doctor               Check the container toolchain
+  weiqi shell                Open a shell in the workspace
+  weiqi test <project>       Run a project's tests
+  weiqi build <project>      Run a project's build/typecheck
+  weiqi android-setup        Install Android SDK/NDK into a persistent volume
+  weiqi photo-training-setup Create the photo-training Python environment
+  weiqi wrangler <proxy|llm> <command> Run Wrangler against a project config
+
+Projects: weiqi-dev, weiqi-bot, weiqi-worker, weiqi-proxy,
+          weiqi-assets, weiqi-photo, weiqi-llm
+HELP
+}
+
+repo_rows() {
+  awk 'NF >= 2 && $1 !~ /^#/ { print $1 "\t" $2 }' "$REPOS_FILE"
+}
+
+project_dir() { printf '%s/%s' "$WORKSPACE" "$1"; }
+
+cmd_init() {
+  mkdir -p "$WORKSPACE"
+  while IFS=$'\t' read -r name url; do
+    dir="$(project_dir "$name")"
+    if [[ -d "$dir/.git" ]]; then
+      if [[ "$url" != "-" ]] && ! git -C "$dir" remote get-url origin >/dev/null 2>&1; then
+        git -C "$dir" remote add origin "$url"
+        echo "[origin] configured $name"
+      fi
+      echo "[keep] $name already exists"
+    elif [[ -e "$dir" ]]; then
+      echo "[skip] $name exists but is not a Git repository: $dir" >&2
+    elif [[ "$url" == "-" ]]; then
+      echo "[manual] $name has no configured GitHub remote; preserving as local-only"
+    else
+      git clone "$url" "$dir"
+    fi
+  done < <(repo_rows)
+}
+
+cmd_install() {
+  local name dir
+  for name in weiqi-dev weiqi-worker weiqi-bot weiqi-photo; do
+    dir="$(project_dir "$name")"
+    [[ -d "$dir" ]] || { echo "[skip] $name is not present"; continue; }
+    case "$name" in
+      weiqi-dev|weiqi-bot)
+        if [[ -f "$dir/package-lock.json" ]]; then
+          if [[ ! -f "$dir/node_modules/.package-lock.json" || "$dir/package-lock.json" -nt "$dir/node_modules/.package-lock.json" ]]; then
+            echo "[npm ci] $name"
+            (cd "$dir" && npm ci)
+          else
+            echo "[ready] $name dependencies are current"
+          fi
+        else
+          echo "[skip] $name has no package-lock.json" >&2
+        fi
+        ;;
+      weiqi-worker)
+        if [[ -f "$dir/package-lock.json" ]]; then
+          if [[ ! -f "$dir/node_modules/.package-lock.json" || "$dir/package-lock.json" -nt "$dir/node_modules/.package-lock.json" ]]; then
+            echo "[npm ci] $name"
+            (cd "$dir" && npm ci)
+          else
+            echo "[ready] $name dependencies are current"
+          fi
+        elif [[ -f "$dir/package.json" && ! -d "$dir/node_modules" ]]; then
+          (cd "$dir" && npm install --no-save --package-lock=false)
+        fi
+        ;;
+      weiqi-photo)
+        echo "[skip] $name inference package has no external npm dependencies"
+        ;;
+    esac
+  done
+}
+
+cmd_status() {
+  while IFS=$'\t' read -r name _; do
+    dir="$(project_dir "$name")"
+    if [[ -d "$dir/.git" ]]; then
+      printf '\n=== %s ===\n' "$name"
+      git -C "$dir" status --short --branch
+    elif [[ -d "$dir" ]]; then
+      printf '\n=== %s (local, no Git metadata) ===\n' "$name"
+    else
+      printf '\n=== %s (not present) ===\n' "$name"
+    fi
+  done < <(repo_rows)
+}
+
+cmd_update() {
+  local name dir branch
+  local failed=0
+  while IFS=$'\t' read -r name url; do
+    dir="$(project_dir "$name")"
+    [[ -d "$dir/.git" ]] || continue
+    [[ "$url" != "-" ]] || continue
+    if [[ -n "$(git -C "$dir" status --porcelain)" ]]; then
+      echo "[blocked] $name has local changes; not updating"
+      failed=1
+      continue
+    fi
+    branch="$(git -C "$dir" symbolic-ref --quiet --short HEAD || true)"
+    if [[ -z "$branch" ]]; then
+      echo "[blocked] $name is in detached HEAD"
+      failed=1
+      continue
+    fi
+    echo "[update] $name"
+    if ! git -C "$dir" fetch --prune origin; then failed=1; continue; fi
+    if ! git -C "$dir" pull --ff-only origin "$branch"; then
+      echo "[blocked] $name could not fast-forward; inspect its branch and upstream"
+      failed=1
+    fi
+  done < <(repo_rows)
+  return "$failed"
+}
+
+cmd_doctor() {
+  node --version
+  npm --version
+  python3 --version
+  git --version
+  java -version 2>&1 | head -1
+  printf 'Workspace: %s\n' "$WORKSPACE"
+  [[ -d "$WORKSPACE" ]] || { echo 'Workspace directory is missing' >&2; return 1; }
+  if [[ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+    echo 'Android SDK: installed'
+  else
+    echo 'Android SDK: not installed (run: weiqi android-setup)'
+  fi
+  if git config --global --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
+    echo 'Git author: configured'
+  else
+    echo 'Git author: configure user.name and user.email on the host before committing'
+  fi
+}
+
+cmd_project_script() {
+  local action="$1" name="$2" dir="$3" script="$4"
+  [[ -d "$dir" ]] || { echo "$name is not present at $dir" >&2; return 1; }
+  if [[ -f "$dir/package.json" ]]; then
+    (cd "$dir" && npm run "$script")
+  else
+    echo "$name has no package.json; no generic $action script is defined" >&2
+    return 1
+  fi
+}
+
+case "${1:-}" in
+  init) cmd_init ;;
+  install) cmd_install ;;
+  update) cmd_update ;;
+  status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  shell) exec bash -l ;;
+  test)
+    [[ $# -ge 2 ]] || { usage; exit 2; }
+    case "$2" in
+      weiqi-dev|weiqi-bot) cmd_project_script test "$2" "$(project_dir "$2")" test ;;
+      weiqi-worker) cmd_project_script test "$2" "$(project_dir "$2")" test:run ;;
+      weiqi-assets) cmd_project_script test "$2" "$(project_dir "$2")" validate ;;
+      weiqi-llm) (cd "$(project_dir "$2")" && node --test tests/*.test.mjs) ;;
+      *) echo "No test command configured for $2" >&2; exit 2 ;;
+    esac
+    ;;
+  build)
+    [[ $# -ge 2 ]] || { usage; exit 2; }
+    case "$2" in
+      weiqi-dev) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
+      weiqi-bot) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
+      weiqi-worker) (cd "$(project_dir "$2")" && npm run build) ;;
+      weiqi-assets) (cd "$(project_dir "$2")" && npm run validate) ;;
+      *) echo "No build command configured for $2" >&2; exit 2 ;;
+    esac
+    ;;
+  android-setup) exec /opt/weiqi-container/android-setup.sh ;;
+  wrangler)
+    [[ $# -ge 3 ]] || { usage; exit 2; }
+    project="$2"; shift 2
+    case "$project" in
+      proxy) config="$(project_dir weiqi-proxy)/wrangler.toml" ;;
+      llm) config="$(project_dir weiqi-llm)/wrangler.toml" ;;
+      *) echo "Unknown Wrangler project: $project" >&2; exit 2 ;;
+    esac
+    [[ -f "$config" ]] || { echo "Wrangler config not found: $config" >&2; exit 1; }
+    [[ -x "$(project_dir weiqi-dev)/node_modules/.bin/wrangler" ]] || { echo "Install weiqi-dev dependencies first: weiqi install" >&2; exit 1; }
+    exec "$(project_dir weiqi-dev)/node_modules/.bin/wrangler" "$@" --config "$config"
+    ;;
+  photo-training-setup)
+    PHOTO_DIR="$(project_dir weiqi-photo)"
+    [[ -f "$PHOTO_DIR/requirements.txt" ]] || { echo 'weiqi-photo/requirements.txt is missing' >&2; exit 1; }
+    python3 -m venv /opt/venvs/weiqi-photo
+    /opt/venvs/weiqi-photo/bin/pip install --upgrade pip
+    /opt/venvs/weiqi-photo/bin/pip install -r "$PHOTO_DIR/requirements.txt"
+    ;;
+  help|-h|--help|'') usage ;;
+  *) usage >&2; exit 2 ;;
+esac

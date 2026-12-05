@@ -1,0 +1,8 @@
+# directory<TAB>clone URL; order matters because weiqi-bot uses ../weiqi-worker
+weiqi-dev	https://github.com/zhangbin2025/weiqi-dev.git
+weiqi-worker	https://github.com/zhangbin2025/weiqi-worker.git
+weiqi-bot	https://github.com/zhangbin2025/weiqi-bot.git
+weiqi-proxy	https://github.com/zhangbin2025/weiqi-proxy.git
+weiqi-assets	https://github.com/weiqi-dev/weiqi-assets.git
+weiqi-photo	https://github.com/zhangbin2025/weiqi-photo.git
+weiqi-llm	-

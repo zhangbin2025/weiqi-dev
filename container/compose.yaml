@@ -1,0 +1,55 @@
+name: weiqi-dev
+
+services:
+  dev:
+    image: weiqi-dev:local
+    build:
+      context: ..
+      dockerfile: container/Dockerfile
+      args:
+        DEV_UID: ${WEIQI_UID:-1000}
+        DEV_GID: ${WEIQI_GID:-1000}
+        NODE_VERSION: 22.22.2
+    container_name: weiqi-dev
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    stdin_open: true
+    tty: true
+    environment:
+      HOME: /opt/weiqi-home
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_CONFIG_COUNT: "2"
+      GIT_CONFIG_KEY_0: credential.helper
+      GIT_CONFIG_VALUE_0: ""
+      GIT_CONFIG_KEY_1: credential.helper
+      GIT_CONFIG_VALUE_1: "store --file=/run/secrets/git-credentials"
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      JAVA_HOME: /usr/lib/jvm/default-java
+      PLAYWRIGHT_BROWSERS_PATH: /opt/weiqi-home/.cache/ms-playwright
+      PATH: /opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
+    volumes:
+      - type: bind
+        source: ${WEIQI_WORKSPACE:?Set WEIQI_WORKSPACE}
+        target: /workspace
+      - dev-home:/opt/weiqi-home
+      - npm-cache:/opt/weiqi-home/.npm
+      - pip-cache:/opt/weiqi-home/.cache/pip
+      - playwright-cache:/opt/weiqi-home/.cache/ms-playwright
+      - android-sdk:/opt/android-sdk
+      - type: bind
+        source: ${WEIQI_GIT_CREDENTIALS:?Set WEIQI_GIT_CREDENTIALS}
+        target: /run/secrets/git-credentials
+        read_only: true
+      - type: bind
+        source: ${WEIQI_GITCONFIG:?Set WEIQI_GITCONFIG}
+        target: /opt/weiqi-home/.gitconfig
+        read_only: true
+    restart: unless-stopped
+
+volumes:
+  dev-home:
+  npm-cache:
+  pip-cache:
+  playwright-cache:
+  android-sdk:
