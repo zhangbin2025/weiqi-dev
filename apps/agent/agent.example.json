@@ -9,6 +9,7 @@
     }
   ],
   "enableCommandExecution": false,
+  "allowedCommands": [],
   "maxCommandMs": 300000,
   "maxOutputBytes": 1000000,
   "maxConcurrentTasks": 4

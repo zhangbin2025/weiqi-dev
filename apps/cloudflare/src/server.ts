@@ -80,7 +80,7 @@ export function createMcpServer(env: Env): McpServer {
   }, async ({ workspaceId, path, content }) => toolResult(await callAgent(env, "file.write", { workspaceId, path, content })));
 
   server.registerTool("command_start", {
-    description: "Start an allowlisted executable directly (no shell) in a workspace. Automatically waits up to 2.5 seconds and returns captured output, task state and task ID in the same call. Fast commands are therefore complete in one call. If state is still running, use task_wait only when you need more output or completion; do not call task_wait when state is already completed. Avoid separate task_status/task_output polling. task_wait, task_status and task_output are read-only observation operations, not new work. Execution is controlled by the Agent config.",
+    description: "Start an executable directly (no shell) in a workspace. The Agent owner controls the exact executable-name allowlist in the Agent config; commands not listed there are rejected. The allowlist does not restrict arguments or script contents. Automatically waits up to 2.5 seconds and returns captured output, task state and task ID in the same call. Fast commands are therefore complete in one call. If state is still running, use task_wait only when you need more output or completion; do not call task_wait when state is already completed. Avoid separate task_status/task_output polling. task_wait, task_status and task_output are read-only observation operations, not new work. Execution is controlled by the Agent config.",
     inputSchema: {
       workspaceId: z.string().min(1).max(64),
       executable: z.string().min(1).max(80),

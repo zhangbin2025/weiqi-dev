@@ -4,4 +4,8 @@
 
 Node.js 22+：`npm install`、`npm run typecheck`、`npm test`、`npm run build`。
 
-Agent 配置放仓库外；Worker 使用 `.dev.vars` 和 `wrangler.local.jsonc`（由示例复制）。工作目录、设备标识、域名、端口和访问来源由私有配置提供。凭据仅存本地受限文件或 Cloudflare Secrets。
+Agent 配置放在仓库外，默认路径为 `/etc/weiqi-dev/agent.json`，也可通过 `WEIQI_DEV_CONFIG` 指定；可从 `apps/agent/agent.example.json` 复制后修改。配置文件权限必须为 `0600`。
+
+命令执行默认关闭。使用者可在 Agent 配置中设置 `enableCommandExecution: true` 开启，并在 `allowedCommands` 数组中填写允许执行的程序名称（例如 `git`、`npm`、`node`）。白名单为空时所有命令都会被拒绝，Agent 启动时会告警。程序名称按完整字符串精确匹配；白名单只限制可执行文件，不限制其参数或脚本内容。
+
+Worker 使用仓库外的 `.dev.vars` 和 `wrangler.local.jsonc`（由示例复制）。工作目录、设备标识、域名、端口和访问来源由私有配置提供。凭据仅存本地受限文件或 Cloudflare Secrets。

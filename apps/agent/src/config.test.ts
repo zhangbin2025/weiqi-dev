@@ -25,7 +25,13 @@ describe("Agent configuration", () => {
   it("keeps remote command execution disabled unless explicitly enabled", () => {
     const parsed = AgentConfigSchema.parse(validConfig);
     expect(parsed.enableCommandExecution).toBe(false);
+    expect(parsed.allowedCommands).toEqual([]);
     expect(parsed.maxConcurrentTasks).toBe(4);
+  });
+
+  it("accepts a user-defined executable allowlist and rejects duplicate entries", () => {
+    expect(AgentConfigSchema.parse({ ...validConfig, allowedCommands: ["git", "npm"] }).allowedCommands).toEqual(["git", "npm"]);
+    expect(AgentConfigSchema.safeParse({ ...validConfig, allowedCommands: ["git", "git"] }).success).toBe(false);
   });
 
   it("rejects insecure remote transport and non-absolute workspace paths", () => {

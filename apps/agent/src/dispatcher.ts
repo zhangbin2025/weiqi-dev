@@ -93,6 +93,9 @@ export class AgentDispatcher {
         const cwdInput = typeof params.cwd === "string" && params.cwd.length > 0 ? params.cwd : ".";
         const cwd = await resolveWorkspacePath(workspace, cwdInput);
         const executable = this.stringParam(params, "executable");
+        if (!this.config.allowedCommands.includes(executable)) {
+          throw new Error(`Command is not in Agent allowedCommands: ${executable}`);
+        }
         if (!Array.isArray(params.args) || !params.args.every((item) => typeof item === "string")) {
           throw new Error("Command args must be an array of strings");
         }

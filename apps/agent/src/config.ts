@@ -13,6 +13,7 @@ export const AgentConfigSchema = z.object({
   token: z.string().min(32),
   workspaces: z.array(WorkspaceConfigSchema).min(1),
   enableCommandExecution: z.boolean().default(false),
+  allowedCommands: z.array(z.string().min(1).max(80)).default([]),
   maxCommandMs: z.number().int().min(1000).max(900000).default(300000),
   maxOutputBytes: z.number().int().min(4096).max(5_000_000).default(1_000_000),
   maxConcurrentTasks: z.number().int().min(1).max(8).default(4)
@@ -27,6 +28,9 @@ export const AgentConfigSchema = z.object({
   const ids = config.workspaces.map((workspace) => workspace.id);
   if (new Set(ids).size !== ids.length) {
     ctx.addIssue({ code: "custom", path: ["workspaces"], message: "Workspace IDs must be unique" });
+  }
+  if (new Set(config.allowedCommands).size !== config.allowedCommands.length) {
+    ctx.addIssue({ code: "custom", path: ["allowedCommands"], message: "Allowed commands must be unique" });
   }
 });
 

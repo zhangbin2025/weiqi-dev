@@ -18,6 +18,7 @@ async function createDispatcher(overrides: Record<string, unknown> = {}) {
     deviceId: "test-device",
     token: "0123456789abcdef0123456789abcdef",
     workspaces: [{ id: "weiqi", path: workspace }],
+    allowedCommands: ["node"],
     ...overrides
   });
   return AgentDispatcher.create(config);
@@ -60,6 +61,19 @@ describe("Agent RPC dispatcher", () => {
     });
     expect(response.ok).toBe(false);
     expect(response.error?.message).toContain("disabled");
+  });
+
+  it("rejects executables that are not in the configured allowlist", async () => {
+    const dispatcher = await createDispatcher({ enableCommandExecution: true, allowedCommands: ["git"] });
+    const response = await dispatcher.handle({
+      version: 1,
+      type: "request",
+      id: "8a8b2f3d-b8a5-4e51-9e0a-3b4df9a9a7c2",
+      method: "command.start",
+      params: { workspaceId: "weiqi", executable: "node", args: ["-e", "process.exit(0)"] }
+    });
+    expect(response.ok).toBe(false);
+    expect(response.error?.message).toContain("allowedCommands");
   });
 
   it("exposes task.wait as a single status-and-incremental-output RPC", async () => {
