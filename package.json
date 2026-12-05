@@ -1,0 +1,30 @@
+{
+  "name": "weiqi-dev",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remote development bridge for Go/weiqi projects",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/agent",
+    "apps/cloudflare",
+    "packages/client",
+    "packages/protocol"
+  ],
+  "scripts": {
+    "typecheck": "npm run build --workspace @weiqi-dev/protocol && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @weiqi-dev/protocol && npm run build --workspace @weiqi-dev/agent && npm run build --workspace @weiqi-dev/client",
+    "security:secrets": "node scripts/check-secrets.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "@types/node": "22.19.1"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  }
+}

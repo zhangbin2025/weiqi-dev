@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "weiqi-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "DEFAULT_DEVICE_ID": "example-device",
+    "MCP_ALLOWED_ORIGINS": "https://client.example.com"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEVICE_BRIDGE", "class_name": "DeviceBridge" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DeviceBridge"] }
+  ],
+  "routes": [
+    { "pattern": "worker.example.com", "custom_domain": true }
+  ]
+}

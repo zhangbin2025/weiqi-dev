@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { TaskManager } from "./task-manager.js";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const createManager = (overrides: Partial<ConstructorParameters<typeof TaskManager>[0]> = {}) => new TaskManager({
+  maxCommandMs: 5000,
+  maxOutputBytes: 4096,
+  ...overrides
+});
+
+async function waitForTerminal(manager: TaskManager, id: string): Promise<void> {
+  for (let attempt = 0; attempt < 100 && manager.status(id).state === "running"; attempt++) await wait(10);
+}
+
+describe("TaskManager", () => {
+  it("starts a process and captures output", async () => {
+    const manager = createManager();
+    const task = manager.start({ executable: "node", args: ["-e", "process.stdout.write('task-ok')"], cwd: process.cwd() });
+    await waitForTerminal(manager, task.id);
+    expect(manager.status(task.id).state).toBe("completed");
+    expect(manager.output(task.id).text).toBe("task-ok");
+  });
+
+  it("allows arbitrary executables and Git subcommands", async () => {
+    const manager = createManager();
+    const shell = manager.start({ executable: "bash", args: ["-c", "printf shell-ok"], cwd: process.cwd() });
+    await waitForTerminal(manager, shell.id);
+    expect(manager.status(shell.id).state).toBe("completed");
+    expect(manager.output(shell.id).text).toBe("shell-ok");
+
+    const { mkdtemp, rm } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const cwd = await mkdtemp(join(tmpdir(), "weiqi-agent-git-policy-"));
+    try {
+      const init = manager.start({ executable: "git", args: ["init"], cwd });
+      await waitForTerminal(manager, init.id);
+      expect(manager.status(init.id).state).toBe("completed");
+
+      for (const args of [["reset", "--hard"], ["clean", "-fd"], ["rebase", "--abort"], ["submodule", "status"]]) {
+        const task = manager.start({ executable: "git", args, cwd });
+        await waitForTerminal(manager, task.id);
+        expect(manager.output(task.id).text).not.toContain("blocked by the Agent policy");
+      }
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("caps captured output without losing task completion", async () => {
+    const manager = createManager({ maxOutputBytes: 128 });
+    const task = manager.start({ executable: "node", args: ["-e", "process.stdout.write('x'.repeat(10000))"], cwd: process.cwd() });
+    await waitForTerminal(manager, task.id);
+    expect(manager.status(task.id)).toMatchObject({ state: "completed", outputBytes: 128, truncated: true });
+  });
+
+  it("enforces the concurrent task limit and supports cancellation", async () => {
+    const manager = createManager({ maxConcurrentTasks: 1 });
+    const task = manager.start({ executable: "node", args: ["-e", "setInterval(() => {}, 1000)"], cwd: process.cwd() });
+    expect(() => manager.start({ executable: "node", args: ["-e", "0"], cwd: process.cwd() })).toThrow("concurrent task limit");
+    expect(manager.cancel(task.id).state).toBe("cancelled");
+    const cancelled = await manager.wait(task.id, 0, 4096, 1000);
+    expect(cancelled.task.state).toBe("cancelled");
+    expect(cancelled.task.exitCode).not.toBeNull();
+  });
+
+  it("terminates a task when its timeout expires", async () => {
+    const manager = createManager({ maxCommandMs: 1000 });
+    const task = manager.start({ executable: "node", args: ["-e", "setInterval(() => {}, 1000)"], cwd: process.cwd(), timeoutMs: 1000 });
+    const timedOut = await manager.wait(task.id, 0, 4096, 3000);
+    expect(timedOut.task.state).toBe("timed_out");
+    expect(timedOut.task.exitCode).not.toBeNull();
+  });
+
+  it("batches output until the task finishes instead of waking on every chunk", async () => {
+    const manager = createManager();
+    const task = manager.start({
+      executable: "node",
+      args: ["-e", "setTimeout(() => process.stdout.write('first'), 50); setTimeout(() => process.stdout.write('second'), 250)"],
+      cwd: process.cwd()
+    });
+
+    const observed = await manager.wait(task.id, 0, 4096, 1000);
+    expect(observed.text).toBe("firstsecond");
+    expect(observed.nextOffset).toBe(Buffer.byteLength("firstsecond"));
+    expect(observed.task).toMatchObject({ state: "completed", exitCode: 0 });
+    expect(observed.changed).toBe(true);
+    expect(observed.waitedMs).toBeGreaterThanOrEqual(200);
+  });
+
+  it("returns accumulated output when the maximum wait interval expires", async () => {
+    const manager = createManager();
+    const task = manager.start({
+      executable: "node",
+      args: ["-e", "process.stdout.write('first'); setTimeout(() => process.stdout.write('second'), 60); setTimeout(() => {}, 1000)"],
+      cwd: process.cwd()
+    });
+
+    const observed = await manager.wait(task.id, 0, 4096, 180);
+    expect(observed.text).toBe("firstsecond");
+    expect(observed.nextOffset).toBe(Buffer.byteLength("firstsecond"));
+    expect(observed.task.state).toBe("running");
+    expect(observed.changed).toBe(true);
+    expect(observed.waitedMs).toBeGreaterThanOrEqual(150);
+    manager.cancel(task.id);
+    await waitForTerminal(manager, task.id);
+  });
+
+  it("returns changed=false after a quiet wait and wakes on cancellation", async () => {
+    const manager = createManager();
+    const task = manager.start({ executable: "node", args: ["-e", "setInterval(() => {}, 1000)"], cwd: process.cwd() });
+    const quiet = await manager.wait(task.id, 0, 4096, 60);
+    expect(quiet.changed).toBe(false);
+    expect(quiet.task.state).toBe("running");
+    manager.cancel(task.id);
+    const cancelled = await manager.wait(task.id, 0, 4096, 1000);
+    expect(cancelled.task.state).toBe("cancelled");
+    expect(cancelled.task.exitCode).not.toBeNull();
+    expect(cancelled.changed).toBe(true);
+  });
+
+  it("reports truncation through the combined wait result", async () => {
+    const manager = createManager({ maxOutputBytes: 64 });
+    const task = manager.start({ executable: "node", args: ["-e", "process.stdout.write('y'.repeat(1000))"], cwd: process.cwd() });
+    const result = await manager.wait(task.id, 0, 4096, 1000);
+    expect(result.truncated).toBe(true);
+    expect(result.totalBytes).toBe(64);
+    expect(result.text).toHaveLength(64);
+  });
+});

@@ -1,0 +1,15 @@
+{
+  "workerUrl": "wss://YOUR-WORKER.workers.dev/agent/connect",
+  "deviceId": "example-device",
+  "token": "REPLACE_WITH_A_RANDOM_AGENT_TOKEN_OF_AT_LEAST_32_CHARACTERS",
+  "workspaces": [
+    {
+      "id": "project",
+      "path": "/workspace/project"
+    }
+  ],
+  "enableCommandExecution": false,
+  "maxCommandMs": 300000,
+  "maxOutputBytes": 1000000,
+  "maxConcurrentTasks": 4
+}
