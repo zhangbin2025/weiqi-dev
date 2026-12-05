@@ -76,6 +76,19 @@ describe("Agent RPC dispatcher", () => {
     expect(response.error?.message).toContain("allowedCommands");
   });
 
+  it("allows every executable when the allowlist contains a wildcard", async () => {
+    const dispatcher = await createDispatcher({ enableCommandExecution: true, allowedCommands: ["*"] });
+    const response = await dispatcher.handle({
+      version: 1,
+      type: "request",
+      id: "8a8b2f3d-b8a5-4e51-9e0a-3b4df9a9a7c2",
+      method: "command.start",
+      params: { workspaceId: "weiqi", executable: "node", args: ["-e", "process.stdout.write('wildcard-ok')"] }
+    });
+    expect(response.ok).toBe(true);
+    expect(response.result).toMatchObject({ state: "completed", exitCode: 0, text: "wildcard-ok" });
+  });
+
   it("exposes task.wait as a single status-and-incremental-output RPC", async () => {
     const dispatcher = await createDispatcher({ enableCommandExecution: true });
     const started = await dispatcher.handle({

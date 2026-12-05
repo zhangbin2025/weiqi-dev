@@ -19,7 +19,9 @@ async function run(): Promise<void> {
   if (config.enableCommandExecution && config.allowedCommands.length === 0) {
     process.stderr.write("[agent] WARNING: command execution is enabled but allowedCommands is empty; all command.start requests will be rejected. Configure allowedCommands in the Agent config file.\n");
   } else if (config.enableCommandExecution) {
-    process.stdout.write(`[agent] command allowlist: ${config.allowedCommands.join(", ")}\n`);
+    process.stdout.write(config.allowedCommands.includes("*")
+      ? "[agent] WARNING: command allowlist is disabled; all executables are permitted.\n"
+      : `[agent] command allowlist: ${config.allowedCommands.join(", ")}\n`);
   }
   const dispatcher = await AgentDispatcher.create(config);
   let stopping = false;
