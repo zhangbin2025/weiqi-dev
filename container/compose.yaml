@@ -3,6 +3,7 @@ name: weiqi-dev
 services:
   dev:
     image: weiqi-dev:local
+    platform: linux/amd64
     build:
       context: ..
       dockerfile: container/Dockerfile
@@ -30,6 +31,10 @@ services:
       OPENCL_STUB: /opt/android-sdk/weiqi-deps/opencl-stub/libOpenCL.so
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       PLAYWRIGHT_BROWSERS_PATH: /opt/weiqi-home/.cache/ms-playwright
+      WEIQI_RELEASE_ENV: /run/secrets/release.env
+      WEIQI_RELEASE_SIGNING_PROPERTIES: /run/secrets/android-release/keystore.properties
+      WEIQI_RELEASE_KEYSTORE: /run/secrets/android-release/release.keystore
+      WEIQI_WORKER_DIR: /workspace/weiqi-bot-worker
       PATH: /opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
     volumes:
       - type: bind
@@ -47,6 +52,18 @@ services:
       - type: bind
         source: ${WEIQI_GITCONFIG:?Set WEIQI_GITCONFIG}
         target: /opt/weiqi-home/.gitconfig
+        read_only: true
+      - type: bind
+        source: ${WEIQI_RELEASE_ENV:?Set WEIQI_RELEASE_ENV}
+        target: /run/secrets/release.env
+        read_only: true
+      - type: bind
+        source: ${WEIQI_RELEASE_SIGNING_DIR:?Set WEIQI_RELEASE_SIGNING_DIR}
+        target: /run/secrets/android-release
+        read_only: true
+      - type: bind
+        source: ${WEIQI_WORKER_DIR:?Set WEIQI_WORKER_DIR}
+        target: /workspace/weiqi-bot-worker
         read_only: true
     restart: unless-stopped
 

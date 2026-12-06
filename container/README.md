@@ -33,6 +33,34 @@ weiqi photo-training-setup
 
 `weiqi update` 只更新工作区干净的 Git 仓库，使用 fast-forward；遇到未提交修改、分叉或 detached HEAD 会停止该仓库更新，不会 reset、stash 或覆盖本地工作。
 
+## 一键构建与发布
+
+在宿主机执行一条命令即可完成更新、测试、构建和发布：
+
+```bash
+~/weiqi-build/weiqi-dev/container/setup.sh release
+```
+
+流程会先更新开发环境并重建统一镜像，然后在同一个容器中串行执行：
+
+1. 更新工作区 GitHub 项目（只允许干净仓库 fast-forward，不覆盖本地修改）
+2. 安装依赖并运行 bot / worker 测试、TypeScript 编译
+3. 构建 Web
+4. 使用镜像内 Wine + Xvfb 构建 Windows x64 ZIP
+5. 使用外置 Release keystore 构建并验证 Android APK
+6. 校验所有产物后部署 Web Worker，并上传 APK / Windows ZIP 到现有 Cloudflare R2
+7. 检查 `bot.weiqi.lol` 的版本和下载 API
+
+任何更新、测试、编译、构建或产物校验失败都会停止流程，不进入发布阶段。Windows 使用现有 `/win` ZIP 分发格式，不另建安装包服务。
+
+也可以在容器已经就绪时直接运行 `docker exec weiqi-dev weiqi release`。
+
+### 发布凭据
+
+首次运行 setup 时，会把旧 `weiqi-ops` 中现有的 `.env`、Release keystore 和签名属性文件复制到宿主机 `~/.config/weiqi-dev/` 下，并设置为仅当前用户可读写；容器只读挂载这些外部文件，不会把密钥写入镜像或项目仓库。后续请在该目录维护发布凭据。可通过 `WEIQI_RELEASE_ENV`、`WEIQI_RELEASE_SIGNING_DIR` 覆盖默认位置。
+
+现有 Cloudflare Worker 源码默认从 `~/weiqi-code/weiqi-bot-worker` 只读挂载；路径不同时设置 `WEIQI_WORKER_DIR`。该目录仅用于读取 Worker 入口和 Wrangler 配置，发布时会在临时目录组装 Web 产物，不会清理或覆盖原目录。
+
 ## 当前项目清单
 
 - `weiqi-dev`
@@ -46,7 +74,7 @@ weiqi photo-training-setup
 ## 环境边界
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等。
-- Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，按需安装到持久化卷，不塞进基础镜像。Android 官方命令行工具当前按 x86_64 Linux 容器安装；ARM 主机需使用 amd64 容器平台构建 Android。
+- Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，按需安装到持久化卷，不塞进基础镜像。Wine、Xvfb 和 rclone 属于统一镜像的 Windows 打包及发布工具。Android 官方命令行工具当前按 x86_64 Linux 容器安装；ARM 主机需使用 amd64 容器平台构建 Android。
 - 公开仓库可直接通过 HTTPS 克隆/拉取。`weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。

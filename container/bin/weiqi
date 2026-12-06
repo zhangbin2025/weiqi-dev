@@ -17,6 +17,7 @@ Usage:
   weiqi shell                Open a shell in the workspace
   weiqi test <project>       Run a project's tests
   weiqi build <project>      Run a project's build/typecheck
+  weiqi release              Update, test, build and publish Web/Windows/Android
   weiqi android-setup        Install Android SDK/NDK and KataGo OpenCL build dependencies
   weiqi katago-android-build [version]  Cross-compile KataGo for Android arm64-v8a
   weiqi photo-training-setup Create the photo-training Python environment
@@ -88,6 +89,17 @@ cmd_install() {
         ;;
     esac
   done
+
+  local desktop_dir
+  desktop_dir="$(project_dir weiqi-bot)/clients/desktop"
+  if [[ -d "$desktop_dir" && -f "$desktop_dir/package-lock.json" ]]; then
+    if [[ ! -f "$desktop_dir/node_modules/.package-lock.json" || "$desktop_dir/package-lock.json" -nt "$desktop_dir/node_modules/.package-lock.json" ]]; then
+      echo "[npm ci] weiqi-bot/clients/desktop"
+      (cd "$desktop_dir" && npm ci)
+    else
+      echo "[ready] weiqi-bot/clients/desktop dependencies are current"
+    fi
+  fi
 }
 
 cmd_status() {
@@ -105,9 +117,26 @@ cmd_status() {
 }
 
 cmd_update() {
-  local name dir branch
+  local name dir branch excluded
   local failed=0
+  local -a excludes=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --exclude)
+        [[ $# -ge 2 ]] || { echo '--exclude requires a project name' >&2; return 2; }
+        excludes+=("$2")
+        shift 2
+        ;;
+      *) echo "Unknown update option: $1" >&2; return 2 ;;
+    esac
+  done
   while IFS=$'\t' read -r name url; do
+    for excluded in "${excludes[@]}"; do
+      if [[ "$name" == "$excluded" ]]; then
+        echo "[skip] $name excluded from this update"
+        continue 2
+      fi
+    done
     dir="$(project_dir "$name")"
     [[ -d "$dir/.git" ]] || continue
     [[ "$url" != "-" ]] || continue
@@ -166,7 +195,8 @@ cmd_project_script() {
 case "${1:-}" in
   init) cmd_init ;;
   install) cmd_install ;;
-  update) cmd_update ;;
+  update) shift; cmd_update "$@" ;;
+  release) shift; exec /opt/weiqi-container/release.sh "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   shell) exec bash -l ;;

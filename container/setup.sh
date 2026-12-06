@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+MODE="${1:-setup}"
+if [[ "$MODE" != "setup" && "$MODE" != "release" ]]; then
+  echo "Usage: $0 [setup|release]" >&2
+  exit 2
+fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEIQI_WORKSPACE="$(cd "$WEIQI_DEV_DIR/../" && pwd)"
@@ -8,7 +13,39 @@ export WEIQI_WORKSPACE
 export WEIQI_UID="$(id -u)"
 export WEIQI_GID="$(id -g)"
 STATE_DIR="${HOME}/.config/weiqi-dev"
-mkdir -p "$STATE_DIR"
+RELEASE_DIR="$STATE_DIR/release-signing"
+OPS_DIR="${WEIQI_OPS_DIR:-$HOME/weiqi-code/weiqi-ops}"
+OPS_CONFIG_DIR="$OPS_DIR/config"
+mkdir -p "$STATE_DIR" "$RELEASE_DIR"
+chmod 0700 "$STATE_DIR" "$RELEASE_DIR"
+
+# Copy existing release secrets out of the legacy ops checkout once. The
+# container only receives read-only mounts; credentials never enter the image.
+export WEIQI_RELEASE_ENV="${WEIQI_RELEASE_ENV:-$STATE_DIR/release.env}"
+mkdir -p "$(dirname "$WEIQI_RELEASE_ENV")"
+if [[ ! -f "$WEIQI_RELEASE_ENV" ]]; then
+  if [[ -f "$OPS_DIR/.env" ]]; then
+    install -m 0600 "$OPS_DIR/.env" "$WEIQI_RELEASE_ENV"
+  else
+    : > "$WEIQI_RELEASE_ENV"
+    chmod 0600 "$WEIQI_RELEASE_ENV"
+  fi
+fi
+export WEIQI_RELEASE_SIGNING_DIR="${WEIQI_RELEASE_SIGNING_DIR:-$RELEASE_DIR}"
+mkdir -p "$WEIQI_RELEASE_SIGNING_DIR"
+chmod 0700 "$WEIQI_RELEASE_SIGNING_DIR"
+if [[ ! -f "$WEIQI_RELEASE_SIGNING_DIR/release.keystore" && -f "$OPS_CONFIG_DIR/release.keystore" ]]; then
+  install -m 0600 "$OPS_CONFIG_DIR/release.keystore" "$WEIQI_RELEASE_SIGNING_DIR/release.keystore"
+fi
+if [[ ! -f "$WEIQI_RELEASE_SIGNING_DIR/keystore.properties" && -f "$OPS_CONFIG_DIR/keystore.properties" ]]; then
+  install -m 0600 "$OPS_CONFIG_DIR/keystore.properties" "$WEIQI_RELEASE_SIGNING_DIR/keystore.properties"
+fi
+export WEIQI_WORKER_DIR="${WEIQI_WORKER_DIR:-$HOME/weiqi-code/weiqi-bot-worker}"
+if [[ ! -d "$WEIQI_WORKER_DIR" ]]; then
+  echo "Cloudflare bot worker source is missing: $WEIQI_WORKER_DIR" >&2
+  echo "Set WEIQI_WORKER_DIR to the existing weiqi-bot-worker checkout." >&2
+  exit 1
+fi
 EMPTY_FILE="$STATE_DIR/empty"
 : > "$EMPTY_FILE"
 chmod 0600 "$EMPTY_FILE"
@@ -38,21 +75,29 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
-  echo "weiqi-dev has local changes; refusing to auto-update the environment definition." >&2
-  echo "Commit or intentionally keep the changes, then run setup again." >&2
-  exit 1
+  if [[ "$MODE" == "release" ]]; then
+    echo "weiqi-dev has local changes; using the current local environment definition."
+  else
+    echo "weiqi-dev has local changes; refusing to auto-update the environment definition." >&2
+    echo "Commit or intentionally keep the changes, then run setup again." >&2
+    exit 1
+  fi
+else
+  git -C "$WEIQI_DEV_DIR" pull --ff-only
 fi
-git -C "$WEIQI_DEV_DIR" pull --ff-only
 
 COMPOSE=(docker compose --project-name weiqi-dev --project-directory "$SCRIPT_DIR" -f "$SCRIPT_DIR/compose.yaml")
 "${COMPOSE[@]}" build dev
 "${COMPOSE[@]}" up -d dev
 "${COMPOSE[@]}" exec -T dev weiqi init
-"${COMPOSE[@]}" exec -T dev weiqi update
-"${COMPOSE[@]}" exec -T dev weiqi install
-"${COMPOSE[@]}" exec -T dev weiqi doctor
-
-echo
-echo 'WeiQi development container is ready.'
-echo 'Enter it with: docker exec -it weiqi-dev weiqi shell'
-echo 'Check projects with: docker exec -it weiqi-dev weiqi status'
+if [[ "$MODE" == "release" ]]; then
+  "${COMPOSE[@]}" exec -T dev weiqi release
+else
+  "${COMPOSE[@]}" exec -T dev weiqi update
+  "${COMPOSE[@]}" exec -T dev weiqi install
+  "${COMPOSE[@]}" exec -T dev weiqi doctor
+  echo
+  echo 'WeiQi development container is ready.'
+  echo 'Enter it with: docker exec -it weiqi-dev weiqi shell'
+  echo 'Check projects with: docker exec -it weiqi-dev weiqi status'
+fi

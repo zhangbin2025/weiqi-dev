@@ -19,12 +19,14 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/opt/weiqi-home/.cache/ms-playwright \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:$PATH
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN dpkg --add-architecture i386 \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
       bash ca-certificates curl git openssh-client jq \
       python3 python3-dev python3-venv python3-pip \
       build-essential cmake pkg-config \
       unzip zip xz-utils file procps lsof iproute2 \
-      openjdk-17-jdk-headless tini \
+      openjdk-17-jdk-headless wine wine64 wine32:i386 xvfb rclone tini \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -50,9 +52,10 @@ RUN set -eux; \
 
 COPY container/bin/weiqi /usr/local/bin/weiqi
 COPY container/scripts/android-setup.sh /opt/weiqi-container/android-setup.sh
+COPY container/scripts/release.sh /opt/weiqi-container/release.sh
 COPY container/android/opencl_stub.c /opt/weiqi-container/android/opencl_stub.c
 COPY container/repos.tsv /opt/weiqi-container/repos.tsv
-RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh
+RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh /opt/weiqi-container/release.sh
 
 WORKDIR /workspace
 USER dev
