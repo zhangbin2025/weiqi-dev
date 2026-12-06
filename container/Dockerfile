@@ -12,7 +12,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     NODE_ENV=development \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
-    JAVA_HOME=/usr/lib/jvm/default-java \
+    ANDROID_NDK_VERSION=27.1.12297006 \
+    OPENCL_HEADERS=/opt/android-sdk/weiqi-deps/OpenCL-Headers \
+    OPENCL_STUB=/opt/android-sdk/weiqi-deps/opencl-stub/libOpenCL.so \
+    JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
     PLAYWRIGHT_BROWSERS_PATH=/opt/weiqi-home/.cache/ms-playwright \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:$PATH
 
@@ -47,6 +50,7 @@ RUN set -eux; \
 
 COPY container/bin/weiqi /usr/local/bin/weiqi
 COPY container/scripts/android-setup.sh /opt/weiqi-container/android-setup.sh
+COPY container/android/opencl_stub.c /opt/weiqi-container/android/opencl_stub.c
 COPY container/repos.tsv /opt/weiqi-container/repos.tsv
 RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh
 

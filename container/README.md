@@ -55,3 +55,15 @@ weiqi photo-training-setup
 ## 安全说明
 
 不要将 Token 写入 Git remote URL、Dockerfile、镜像构建参数或仓库文件。部署凭据继续放在各项目仓库外的本地配置中。
+
+## Android KataGo 编译
+
+```bash
+weiqi android-setup
+weiqi katago-android-build          # 默认 KataGo v1.18.0
+weiqi katago-android-build 1.18.0
+```
+
+Android 交叉编译固定使用 NDK `27.1.12297006`、Android API 24、`arm64-v8a` 和 OpenCL 后端。`android-setup` 会把 NDK、固定提交的 Khronos OpenCL-Headers，以及由 NDK 编译的 ARM64 OpenCL 链接 stub 放在 Android SDK 持久化卷中。stub 只用于链接，不提供运行时 OpenCL 实现；运行时仍使用设备系统驱动或应用已有的 clvk。
+
+KataGo 源码版本标签会先解析为固定 commit，再下载对应源码归档；编译不依赖 Git clone，也不把构建机的 Git 状态写入二进制。编译默认最多并行 2 个任务，只更新 `libkatago.so` 和 NDK 的 `libc++_shared.so`，不会下载、编译或替换 `libOpenCL.so`。当前不启用 `BUILD_DISTRIBUTED`，不安装 libzip，因此 GTP、分析和对局引擎可用，但不包含分布式训练数据写入功能。需要在 Android 设备上验证实际 OpenCL 运行效果；容器内只能验证交叉编译产物的 ELF 架构和动态依赖。

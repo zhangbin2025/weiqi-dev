@@ -17,7 +17,8 @@ Usage:
   weiqi shell                Open a shell in the workspace
   weiqi test <project>       Run a project's tests
   weiqi build <project>      Run a project's build/typecheck
-  weiqi android-setup        Install Android SDK/NDK into a persistent volume
+  weiqi android-setup        Install Android SDK/NDK and KataGo OpenCL build dependencies
+  weiqi katago-android-build [version]  Cross-compile KataGo for Android arm64-v8a
   weiqi photo-training-setup Create the photo-training Python environment
   weiqi wrangler <proxy|llm> <command> Run Wrangler against a project config
 
@@ -190,6 +191,14 @@ case "${1:-}" in
     esac
     ;;
   android-setup) exec /opt/weiqi-container/android-setup.sh ;;
+  katago-android-build)
+    version="${2:-1.18.0}"
+    bot_dir="$(project_dir weiqi-bot)"
+    [[ -x "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION:-27.1.12297006}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]] || { echo 'Android toolchain missing; run: weiqi android-setup' >&2; exit 1; }
+    [[ -f "$bot_dir/scripts/upgrade-katago-android.sh" ]] || { echo 'weiqi-bot source is missing' >&2; exit 1; }
+    export KATAGO_BUILD_JOBS="${KATAGO_BUILD_JOBS:-2}"
+    exec "$bot_dir/scripts/upgrade-katago-android.sh" "$version" --skip-clvk
+    ;;
   wrangler)
     [[ $# -ge 3 ]] || { usage; exit 2; }
     project="$2"; shift 2
