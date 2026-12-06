@@ -59,6 +59,10 @@ services:
         target: /run/secrets/git-credentials
         read_only: true
       - type: bind
+        source: ${WEIQI_GIT_CREDENTIALS:?Set WEIQI_GIT_CREDENTIALS}
+        target: /opt/weiqi-home/.git-credentials
+        read_only: true
+      - type: bind
         source: ${WEIQI_GITCONFIG:?Set WEIQI_GITCONFIG}
         target: /opt/weiqi-home/.gitconfig
         read_only: true
