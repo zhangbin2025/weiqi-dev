@@ -46,7 +46,11 @@ command -v xvfb-run >/dev/null 2>&1 || fail "xvfb-run 未安装"
 command -v rclone >/dev/null 2>&1 || fail "rclone 未安装"
 
 step "1/8 更新项目代码（开发环境定义由宿主机 setup 处理）"
-weiqi update --exclude weiqi-dev
+if [[ "${WEIQI_SKIP_UPDATE:-0}" == "1" ]]; then
+  echo "[skip] WEIQI_SKIP_UPDATE=1; using the checked-out local revisions"
+else
+  weiqi update --exclude weiqi-dev
+fi
 
 step "2/8 安装依赖并运行测试"
 weiqi install
