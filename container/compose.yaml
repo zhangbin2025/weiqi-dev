@@ -27,6 +27,7 @@ services:
       http_proxy: ${HTTP_PROXY:-}
       https_proxy: ${HTTPS_PROXY:-}
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
+      TZ: Asia/Shanghai
       GIT_TERMINAL_PROMPT: "0"
       GIT_CONFIG_COUNT: "2"
       GIT_CONFIG_KEY_0: credential.helper
@@ -57,10 +58,6 @@ services:
       - type: bind
         source: ${WEIQI_GIT_CREDENTIALS:?Set WEIQI_GIT_CREDENTIALS}
         target: /run/secrets/git-credentials
-        read_only: true
-      - type: bind
-        source: ${WEIQI_GIT_CREDENTIALS:?Set WEIQI_GIT_CREDENTIALS}
-        target: /opt/weiqi-home/.git-credentials
         read_only: true
       - type: bind
         source: ${WEIQI_GITCONFIG:?Set WEIQI_GITCONFIG}
