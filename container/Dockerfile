@@ -60,6 +60,6 @@ RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh /opt/w
 
 WORKDIR /workspace
 USER dev
-ENV HOME=/opt/weiqi-home
+ENV HOME=/opt/weiqi-home GRADLE_USER_HOME=/opt/weiqi-home/.gradle ANDROID_USER_HOME=/opt/weiqi-home/.android
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["sleep", "infinity"]
