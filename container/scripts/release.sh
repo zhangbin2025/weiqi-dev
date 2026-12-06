@@ -23,6 +23,8 @@ set +a
 # The legacy host .env also contains host-side paths. Keep container paths authoritative.
 export ANDROID_HOME="$ANDROID_HOME_IN_CONTAINER"
 export ANDROID_SDK_ROOT="$ANDROID_HOME_IN_CONTAINER"
+export WEIQI_RELEASE_SIGNING_PROPERTIES="${WEIQI_RELEASE_SIGNING_PROPERTIES:-/run/secrets/android-release/keystore.properties}"
+export WEIQI_RELEASE_KEYSTORE="${WEIQI_RELEASE_KEYSTORE:-/run/secrets/android-release/release.keystore}"
 export WEIQI_WORKER_DIR="$WORKER_DIR"
 export ELECTRON_MIRROR="${ELECTRON_MIRROR:-https://npmmirror.com/mirrors/electron/}"
 export ELECTRON_BUILDER_BINARIES_MIRROR="${ELECTRON_BUILDER_BINARIES_MIRROR:-https://npmmirror.com/mirrors/electron-builder-binaries/}"

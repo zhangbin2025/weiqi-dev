@@ -25,6 +25,8 @@ weiqi update
 weiqi test weiqi-dev
 weiqi test weiqi-bot
 weiqi build weiqi-bot
+weiqi build app                 # Android Debug APK
+weiqi build app --release       # signed Android Release APK
 weiqi wrangler proxy dev
 weiqi wrangler llm dev
 weiqi android-setup
@@ -79,6 +81,7 @@ weiqi photo-training-setup
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。
 - 不把项目 `.env`、Cloudflare 凭据、Agent 配置或其他部署密钥复制进镜像。
+- Android Release 签名文件保存在宿主机 `~/.config/weiqi-dev/release-signing/`（`release.keystore` 和 `keystore.properties`），通过只读挂载提供给容器；不会进入镜像或 Git。可用 `WEIQI_RELEASE_SIGNING_DIR` 指定其他目录。
 
 ## 安全说明
 

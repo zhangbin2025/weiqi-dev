@@ -52,10 +52,11 @@ RUN set -eux; \
 
 COPY container/bin/weiqi /usr/local/bin/weiqi
 COPY container/scripts/android-setup.sh /opt/weiqi-container/android-setup.sh
+COPY container/scripts/android-build.sh /opt/weiqi-container/android-build.sh
 COPY container/scripts/release.sh /opt/weiqi-container/release.sh
 COPY container/android/opencl_stub.c /opt/weiqi-container/android/opencl_stub.c
 COPY container/repos.tsv /opt/weiqi-container/repos.tsv
-RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh /opt/weiqi-container/release.sh
+RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh /opt/weiqi-container/release.sh /opt/weiqi-container/android-build.sh
 
 WORKDIR /workspace
 USER dev

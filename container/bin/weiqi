@@ -18,6 +18,7 @@ Usage:
   weiqi test <project>       Run a project's tests
   weiqi build <project>      Run a project's build/typecheck
   weiqi release              Update, test, build and publish Web/Windows/Android
+  weiqi build app [--release] Build Android APK (debug by default)
   weiqi android-setup        Install Android SDK/NDK and KataGo OpenCL build dependencies
   weiqi katago-android-build [version]  Cross-compile KataGo for Android arm64-v8a
   weiqi photo-training-setup Create the photo-training Python environment
@@ -217,6 +218,7 @@ case "${1:-}" in
       weiqi-bot) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
       weiqi-worker) (cd "$(project_dir "$2")" && npm run build) ;;
       weiqi-assets) (cd "$(project_dir "$2")" && npm run validate) ;;
+      app) exec /opt/weiqi-container/android-build.sh "${@:3}" ;;
       *) echo "No build command configured for $2" >&2; exit 2 ;;
     esac
     ;;
