@@ -11,7 +11,7 @@ WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEIQI_WORKSPACE="$(cd "$WEIQI_DEV_DIR/../" && pwd)"
 export WEIQI_WORKSPACE
 export WEIQI_UID="$(id -u)"
-export WEIQI_GID="$(id -g)"
+export WEIQI_GID="${WEIQI_GID:-$(id -g "$(id -un)")}"
 STATE_DIR="${HOME}/.config/weiqi-dev"
 RELEASE_DIR="$STATE_DIR/release-signing"
 OPS_DIR="${WEIQI_OPS_DIR:-$HOME/weiqi-code/weiqi-ops}"
@@ -69,10 +69,20 @@ if ! docker compose version >/dev/null 2>&1; then
   echo 'Docker Compose plugin is missing. Install docker-compose-plugin first.' >&2
   exit 1
 fi
-if ! docker info >/dev/null 2>&1; then
+DOCKER_INFO="$(docker info 2>&1)" || {
   echo 'Docker Engine is installed but its daemon is unavailable or the current user lacks permission.' >&2
+  printf '%s\n' "$DOCKER_INFO" >&2
   exit 1
-fi
+}
+docker_info_value() {
+  printf '%s\n' "$DOCKER_INFO" | sed -n "s/^[[:space:]]*${1}: //p" | head -n 1
+}
+HTTP_PROXY="${HTTP_PROXY:-$(docker_info_value 'HTTP Proxy')}"
+HTTPS_PROXY="${HTTPS_PROXY:-$(docker_info_value 'HTTPS Proxy')}"
+NO_PROXY="${NO_PROXY:-$(docker_info_value 'No Proxy')}"
+NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
+export HTTP_PROXY HTTPS_PROXY NO_PROXY
+export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" no_proxy="$NO_PROXY"
 
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   if [[ "$MODE" == "release" ]]; then
@@ -83,7 +93,7 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
     exit 1
   fi
 else
-  git -C "$WEIQI_DEV_DIR" pull --ff-only
+  git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
 fi
 
 COMPOSE=(docker compose --project-name weiqi-dev --project-directory "$SCRIPT_DIR" -f "$SCRIPT_DIR/compose.yaml")
