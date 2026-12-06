@@ -14,8 +14,14 @@ EMPTY_FILE="$STATE_DIR/empty"
 chmod 0600 "$EMPTY_FILE"
 export WEIQI_GITCONFIG="${HOME}/.gitconfig"
 [[ -f "$WEIQI_GITCONFIG" ]] || export WEIQI_GITCONFIG="$EMPTY_FILE"
-export WEIQI_GIT_CREDENTIALS="${WEIQI_GIT_CREDENTIALS:-$EMPTY_FILE}"
-[[ -f "$WEIQI_GIT_CREDENTIALS" ]] || export WEIQI_GIT_CREDENTIALS="$EMPTY_FILE"
+if [[ -z "${WEIQI_GIT_CREDENTIALS:-}" ]]; then
+  export WEIQI_GIT_CREDENTIALS="${HOME}/.git-credentials"
+fi
+if [[ ! -s "$WEIQI_GIT_CREDENTIALS" ]] || ! grep -q "github.com" "$WEIQI_GIT_CREDENTIALS"; then
+  echo "GitHub credentials are required for the private weiqi-llm repository." >&2
+  echo "Configure ~/.git-credentials or set WEIQI_GIT_CREDENTIALS to a credential file." >&2
+  exit 1
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
   echo 'Docker Engine is not installed. Install Docker Engine and the Compose plugin first:' >&2

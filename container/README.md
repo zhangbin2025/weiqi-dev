@@ -41,13 +41,13 @@ weiqi photo-training-setup
 - `weiqi-proxy`
 - `weiqi-assets`
 - `weiqi-photo`
-- `weiqi-llm`（当前服务器存在本地工作副本，但尚未配置 GitHub origin；不会自动克隆或覆盖）
+- `weiqi-llm`（Private GitHub 仓库；需要宿主机提供 GitHub 读取凭据）
 
 ## 环境边界
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等。
 - Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，按需安装到持久化卷，不塞进基础镜像。Android 官方命令行工具当前按 x86_64 Linux 容器安装；ARM 主机需使用 amd64 容器平台构建 Android。
-- 默认不向容器传递 GitHub 凭据；公开仓库可直接通过 HTTPS 克隆/拉取。私有仓库需要时，可在宿主机先轮换 Token，再显式设置 `WEIQI_GIT_CREDENTIALS="$HOME/.git-credentials"` 后运行 setup；文件以只读方式挂载，不进入镜像。容器不会把新凭据写回该文件。每次重新执行部署命令时都需要带上该环境变量。
+- 公开仓库可直接通过 HTTPS 克隆/拉取。`weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。
 - 不把项目 `.env`、Cloudflare 凭据、Agent 配置或其他部署密钥复制进镜像。
