@@ -5,10 +5,19 @@ SDK_ROOT="${ANDROID_HOME:-/opt/android-sdk}"
 NDK_VERSION="27.1.12297006"
 OPENCL_HEADERS_COMMIT="a98488062f50c77c3e2edaf9c4f8dca7c41781ec"
 DEPS_ROOT="$SDK_ROOT/weiqi-deps"
-OPENCL_HEADERS="$DEPS_ROOT/OpenCL-Headers"
+OPENCL_HEADERS="$DEPS_ROOT/OpenCL-Headers-$OPENCL_HEADERS_COMMIT"
 OPENCL_STUB_DIR="$DEPS_ROOT/opencl-stub"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STUB_SOURCE="${WEIQI_CONTAINER_DIR:-/opt/weiqi-container}/android/opencl_stub.c"
+TEMP_ROOT="$(mktemp -d /tmp/weiqi-android-setup.XXXXXX)"
+STAGING_DIR=""
+
+cleanup() {
+  rm -rf "$TEMP_ROOT"
+  if [[ -n "$STAGING_DIR" && -d "$STAGING_DIR" ]]; then
+    rm -rf "$STAGING_DIR"
+  fi
+}
+trap cleanup EXIT
 
 if [[ "$(uname -m)" != "x86_64" ]]; then
   echo "The Android command-line tools currently require an x86_64 Linux container." >&2
@@ -17,18 +26,23 @@ if [[ "$(uname -m)" != "x86_64" ]]; then
 fi
 
 CMDLINE_TOOLS_VERSION="13114758"
-ARCHIVE="/tmp/android-commandlinetools.zip"
 mkdir -p "$SDK_ROOT/cmdline-tools"
-if [[ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]]; then
+SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+if [[ ! -x "$SDKMANAGER" ]]; then
+  if [[ -e "$SDK_ROOT/cmdline-tools/latest" || -L "$SDK_ROOT/cmdline-tools/latest" ]]; then
+    echo "Android command-line tools path already exists but sdkmanager is missing: $SDK_ROOT/cmdline-tools/latest" >&2
+    echo "Refusing to replace existing files; inspect this directory before retrying." >&2
+    exit 1
+  fi
+  ARCHIVE="$TEMP_ROOT/android-commandlinetools.zip"
+  EXTRACT_DIR="$TEMP_ROOT/android-commandlinetools"
   curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip" -o "$ARCHIVE"
-  mkdir -p /tmp/android-commandlinetools
-  unzip -q "$ARCHIVE" -d /tmp/android-commandlinetools
-  rm -rf "$SDK_ROOT/cmdline-tools/latest"
-  mv /tmp/android-commandlinetools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-  rm -rf /tmp/android-commandlinetools "$ARCHIVE"
+  mkdir -p "$EXTRACT_DIR"
+  unzip -q "$ARCHIVE" -d "$EXTRACT_DIR"
+  [[ -x "$EXTRACT_DIR/cmdline-tools/bin/sdkmanager" ]] || { echo 'Downloaded Android command-line tools are incomplete' >&2; exit 1; }
+  mv "$EXTRACT_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
 fi
 
-SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
 set +o pipefail
 yes | "$SDKMANAGER" --licenses >/dev/null
 set -o pipefail
@@ -45,16 +59,32 @@ CLANG="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android
 [[ -f "$STUB_SOURCE" ]] || { echo "OpenCL stub source not found: $STUB_SOURCE" >&2; exit 1; }
 
 mkdir -p "$DEPS_ROOT"
-if [[ ! -f "$OPENCL_HEADERS/.weiqi-revision" ]] ||    [[ "$(cat "$OPENCL_HEADERS/.weiqi-revision" 2>/dev/null || true)" != "$OPENCL_HEADERS_COMMIT" ]] ||    [[ ! -f "$OPENCL_HEADERS/CL/cl.h" ]]; then
-  ARCHIVE="/tmp/opencl-headers-${OPENCL_HEADERS_COMMIT}.tar.gz"
-  EXTRACT_DIR="$(mktemp -d)"
+if [[ -e "$OPENCL_HEADERS" || -L "$OPENCL_HEADERS" ]]; then
+  if [[ -f "$OPENCL_HEADERS/.weiqi-revision" ]] && \
+     [[ "$(cat "$OPENCL_HEADERS/.weiqi-revision")" == "$OPENCL_HEADERS_COMMIT" ]] && \
+     [[ -f "$OPENCL_HEADERS/CL/cl.h" ]]; then
+    echo "OpenCL-Headers already ready: $OPENCL_HEADERS"
+  else
+    echo "OpenCL-Headers destination exists but does not match the pinned revision: $OPENCL_HEADERS" >&2
+    echo "Existing files were preserved; inspect the directory before retrying." >&2
+    exit 1
+  fi
+else
+  STAGING_PATH="$DEPS_ROOT/.OpenCL-Headers-${OPENCL_HEADERS_COMMIT}.staging"
+  if [[ -e "$STAGING_PATH" || -L "$STAGING_PATH" ]]; then
+    echo "OpenCL-Headers staging path already exists: $STAGING_PATH" >&2
+    echo "Existing files were preserved; inspect the directory before retrying." >&2
+    exit 1
+  fi
+  mkdir "$STAGING_PATH"
+  STAGING_DIR="$STAGING_PATH"
+  ARCHIVE="$TEMP_ROOT/opencl-headers-${OPENCL_HEADERS_COMMIT}.tar.gz"
   curl -fsSL "https://codeload.github.com/KhronosGroup/OpenCL-Headers/tar.gz/${OPENCL_HEADERS_COMMIT}" -o "$ARCHIVE"
-  tar -xzf "$ARCHIVE" -C "$EXTRACT_DIR"
-  SOURCE_DIR="$(find "$EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
-  rm -rf "$OPENCL_HEADERS"
-  mv "$SOURCE_DIR" "$OPENCL_HEADERS"
-  printf '%s\n' "$OPENCL_HEADERS_COMMIT" > "$OPENCL_HEADERS/.weiqi-revision"
-  rm -rf "$EXTRACT_DIR" "$ARCHIVE"
+  tar -xzf "$ARCHIVE" --strip-components=1 -C "$STAGING_DIR"
+  [[ -f "$STAGING_DIR/CL/cl.h" ]] || { echo 'Downloaded OpenCL-Headers archive is incomplete' >&2; exit 1; }
+  printf '%s\n' "$OPENCL_HEADERS_COMMIT" > "$STAGING_DIR/.weiqi-revision"
+  mv "$STAGING_DIR" "$OPENCL_HEADERS"
+  STAGING_DIR=""
 fi
 
 mkdir -p "$OPENCL_STUB_DIR"

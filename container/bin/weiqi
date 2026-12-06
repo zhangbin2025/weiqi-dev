@@ -193,10 +193,16 @@ case "${1:-}" in
   android-setup) exec /opt/weiqi-container/android-setup.sh ;;
   katago-android-build)
     version="${2:-1.18.0}"
+    normalized_version="${version#v}"
+    [[ "$normalized_version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "Invalid KataGo version: $version" >&2; exit 2; }
     bot_dir="$(project_dir weiqi-bot)"
     [[ -x "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION:-27.1.12297006}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]] || { echo 'Android toolchain missing; run: weiqi android-setup' >&2; exit 1; }
     [[ -f "$bot_dir/scripts/upgrade-katago-android.sh" ]] || { echo 'weiqi-bot source is missing' >&2; exit 1; }
+    output_root="$ANDROID_HOME/weiqi-build-output/katago-android"
+    mkdir -p "$output_root"
+    export KATAGO_OUTPUT_DIR="$(mktemp -d "$output_root/${normalized_version}.XXXXXX")"
     export KATAGO_BUILD_JOBS="${KATAGO_BUILD_JOBS:-2}"
+    echo "KataGo artifacts will be kept outside the project at: $KATAGO_OUTPUT_DIR"
     exec "$bot_dir/scripts/upgrade-katago-android.sh" "$version" --skip-clvk
     ;;
   wrangler)
