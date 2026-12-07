@@ -2,7 +2,8 @@
 set -euo pipefail
 
 WORKSPACE="${WEIQI_WORKSPACE:-/workspace}"
-REPOS_FILE="${WEIQI_REPOS_FILE:-/opt/weiqi-container/repos.tsv}"
+CONTAINER_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPOS_FILE="${WEIQI_REPOS_FILE:-$CONTAINER_DIR/repos.tsv}"
 
 usage() {
   cat <<'HELP'
@@ -197,7 +198,7 @@ case "${1:-}" in
   init) cmd_init ;;
   install) cmd_install ;;
   update) shift; cmd_update "$@" ;;
-  release) shift; exec /opt/weiqi-container/release.sh "$@" ;;
+  release) shift; exec "$CONTAINER_DIR/scripts/release.sh" "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   shell) exec bash -l ;;
@@ -218,11 +219,11 @@ case "${1:-}" in
       weiqi-bot) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
       weiqi-worker) (cd "$(project_dir "$2")" && npm run build) ;;
       weiqi-assets) (cd "$(project_dir "$2")" && npm run validate) ;;
-      app) exec /opt/weiqi-container/android-build.sh "${@:3}" ;;
+      app) exec "$CONTAINER_DIR/scripts/android-build.sh" "${@:3}" ;;
       *) echo "No build command configured for $2" >&2; exit 2 ;;
     esac
     ;;
-  android-setup) exec /opt/weiqi-container/android-setup.sh ;;
+  android-setup) exec "$CONTAINER_DIR/scripts/android-setup.sh" ;;
   katago-android-build)
     version="${2:-1.18.0}"
     normalized_version="${version#v}"
