@@ -16,7 +16,7 @@ services:
         NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
     container_name: weiqi-dev
     working_dir: /workspace
-    command: ["bash", "-lc", 'install -m 0600 /run/secrets/git-credentials "$HOME/.git-credentials" && exec sleep infinity']
+    command: ["bash", "-lc", 'install -m 0600 /run/secrets/git-credentials /opt/weiqi-home/.git-credentials && exec sleep infinity']
     stdin_open: true
     tty: true
     environment:
