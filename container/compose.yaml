@@ -29,11 +29,13 @@ services:
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
       TZ: Asia/Shanghai
       GIT_TERMINAL_PROMPT: "0"
-      GIT_CONFIG_COUNT: "2"
+      GIT_CONFIG_COUNT: ${WEIQI_GIT_CONFIG_COUNT:-2}
       GIT_CONFIG_KEY_0: credential.helper
       GIT_CONFIG_VALUE_0: ""
       GIT_CONFIG_KEY_1: credential.helper
       GIT_CONFIG_VALUE_1: "store --file=/run/secrets/git-credentials"
+      GIT_CONFIG_KEY_2: http.proxy
+      GIT_CONFIG_VALUE_2: ${WEIQI_GIT_PROXY:-}
       ANDROID_HOME: /opt/android-sdk
       ANDROID_SDK_ROOT: /opt/android-sdk
       ANDROID_NDK_VERSION: 27.1.12297006
