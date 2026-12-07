@@ -43,7 +43,7 @@ weiqi photo-training-setup
 ~/weiqi-build/weiqi-dev/container/setup.sh release
 ```
 
-流程会先更新开发环境并重建统一镜像，然后在同一个容器中串行执行：
+流程会先更新开发环境并检查/构建基础镜像（仅基础工具链定义变化时才会实际重建镜像），然后在同一个容器中串行执行：
 
 1. 更新工作区 GitHub 项目（只允许干净仓库 fast-forward，不覆盖本地修改）
 2. 安装依赖并运行 bot / worker 测试、TypeScript 编译
