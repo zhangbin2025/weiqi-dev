@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DIR="/workspace/weiqi-bot/clients/app/android"
+WORKSPACE="${WEIQI_WORKSPACE:-/workspace}"
+APP_DIR="$WORKSPACE/weiqi-bot/clients/app/android"
 variant="debug"
 
 case "${1:-}" in
