@@ -19,6 +19,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/opt/weiqi-home/.cache/ms-playwright \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:$PATH
 
+# Bootstrap the CA trust store from the host. The minimal Ubuntu base image
+# has no CA bundle yet, so APT cannot validate HTTPS until ca-certificates is
+# installed. setup.sh stages the host's public CA bundle in the build context
+# and removes it after the build.
+COPY weiqi-dev/container/.build-bootstrap/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
 # Use the official Ubuntu archive over HTTPS. The configured network proxy
 # rejects HTTP requests and cannot reach security.ubuntu.com, while the main
 # archive serves all Noble pockets including noble-security.
