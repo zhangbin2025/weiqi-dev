@@ -53,7 +53,7 @@ RUN set -eux; \
 # Keep only a stable command shim in the image. The actual command and
 # project scripts are loaded from the mounted GitHub workspace at runtime.
 RUN set -eux; \
-    printf '%s\\n' \
+    printf '%s\n' \
       '#!/usr/bin/env bash' \
       'set -euo pipefail' \
       'exec /workspace/weiqi-dev/container/bin/weiqi "$@"' \
