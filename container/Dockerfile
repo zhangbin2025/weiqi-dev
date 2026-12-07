@@ -19,7 +19,14 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/opt/weiqi-home/.cache/ms-playwright \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:$PATH
 
-RUN dpkg --add-architecture i386 \
+# Use the official Ubuntu archive over HTTPS. The configured network proxy
+# rejects HTTP requests and cannot reach security.ubuntu.com, while the main
+# archive serves all Noble pockets including noble-security.
+RUN sed -i \
+      -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+      -e 's|http://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+      /etc/apt/sources.list.d/ubuntu.sources \
+    && dpkg --add-architecture i386 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
       bash ca-certificates curl git openssh-client jq \
