@@ -96,7 +96,7 @@ du -h "$WIN_FILE" "$APK_FILE"
 
 R2_ACCOUNT_ID="${R2_ACCOUNT_ID:-726a32bfa4c2427b140839fb481875d3}"
 RCLONE_CONFIG="$(mktemp /tmp/weiqi-r2-release.XXXXXX.conf)"
-STAGING_DIR="$(mktemp -d /tmp/weiqi-bot-worker-release.XXXXXX)"
+STAGING_DIR="$(mktemp -d /tmp/weiqi-bot-release.XXXXXX)"
 cleanup() { rm -rf "$STAGING_DIR"; rm -f "$RCLONE_CONFIG"; }
 trap cleanup EXIT
 cat > "$RCLONE_CONFIG" <<EOF

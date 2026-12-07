@@ -61,7 +61,7 @@ weiqi photo-training-setup
 
 首次运行 setup 时，会把旧 `weiqi-ops` 中现有的 `.env`、Release keystore 和签名属性文件复制到宿主机 `~/.config/weiqi-dev/` 下，并设置为仅当前用户可读写；容器只读挂载这些外部文件，不会把密钥写入镜像或项目仓库。后续请在该目录维护发布凭据。可通过 `WEIQI_RELEASE_ENV`、`WEIQI_RELEASE_SIGNING_DIR` 覆盖默认位置。
 
-Cloudflare bot-static Worker 的源码和 Wrangler 配置由本仓库的 `container/bot/` 维护。发布时，Release 脚本在临时目录中复制 Worker 源码和配置，并将 `weiqi-bot/dist-web/` 组装为 `public/` 后部署；临时目录在流程结束时自动清理，不依赖额外的 `weiqi-bot-worker` 工作区目录。
+Cloudflare bot Worker 的源码和 Wrangler 配置由本仓库的 `container/bot/` 维护。发布时，Release 脚本在临时目录中复制 Worker 源码和配置，并将 `weiqi-bot/dist-web/` 组装为 `public/` 后部署；临时目录在流程结束时自动清理，不依赖额外的 `weiqi-bot-worker` 工作区目录。
 
 ## 当前项目清单
 
