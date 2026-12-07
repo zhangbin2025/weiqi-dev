@@ -46,17 +46,19 @@ RUN set -eux; \
 RUN set -eux; \
     if ! getent group "${DEV_GID}" >/dev/null; then groupadd --gid "${DEV_GID}" weiqi-dev; fi; \
     useradd --non-unique --uid "${DEV_UID}" --gid "${DEV_GID}" --home-dir /opt/weiqi-home --create-home --shell /bin/bash dev; \
-    mkdir -p /workspace /opt/weiqi-container /opt/android-sdk /opt/venvs /run/secrets \
+    mkdir -p /workspace /opt/android-sdk /opt/venvs /run/secrets \
       /opt/weiqi-home/.npm /opt/weiqi-home/.cache/pip /opt/weiqi-home/.cache/ms-playwright; \
     chown -R "${DEV_UID}:${DEV_GID}" /workspace /opt/weiqi-home /opt/android-sdk /opt/venvs
 
-COPY container/bin/weiqi /usr/local/bin/weiqi
-COPY container/scripts/android-setup.sh /opt/weiqi-container/android-setup.sh
-COPY container/scripts/android-build.sh /opt/weiqi-container/android-build.sh
-COPY container/scripts/release.sh /opt/weiqi-container/release.sh
-COPY container/android/opencl_stub.c /opt/weiqi-container/android/opencl_stub.c
-COPY container/repos.tsv /opt/weiqi-container/repos.tsv
-RUN chmod 0755 /usr/local/bin/weiqi /opt/weiqi-container/android-setup.sh /opt/weiqi-container/release.sh /opt/weiqi-container/android-build.sh
+# Keep only a stable command shim in the image. The actual command and
+# project scripts are loaded from the mounted GitHub workspace at runtime.
+RUN set -eux; \
+    printf '%s\\n' \
+      '#!/usr/bin/env bash' \
+      'set -euo pipefail' \
+      'exec /workspace/weiqi-dev/container/bin/weiqi "$@"' \
+      > /usr/local/bin/weiqi; \
+    chmod 0755 /usr/local/bin/weiqi
 
 WORKDIR /workspace
 USER dev
