@@ -32,14 +32,13 @@ RUN sed -i \
       -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
       -e 's|http://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
       /etc/apt/sources.list.d/ubuntu.sources \
-    && dpkg --add-architecture i386 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
       bash ca-certificates curl git openssh-client jq \
       python3 python3-dev python3-venv python3-pip \
       build-essential cmake pkg-config \
       unzip zip xz-utils file procps lsof iproute2 \
-      openjdk-17-jdk-headless wine wine64 wine32:i386 xvfb rclone tini \
+      openjdk-17-jdk-headless wine wine64 xvfb rclone tini \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
