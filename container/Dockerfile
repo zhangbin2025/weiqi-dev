@@ -23,7 +23,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # has no CA bundle yet, so APT cannot validate HTTPS until ca-certificates is
 # installed. setup.sh stages the host's public CA bundle in the build context
 # and removes it after the build.
-COPY weiqi-dev/container/.build-bootstrap/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY .build-bootstrap/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # Use the official Ubuntu archive over HTTPS. The configured network proxy
 # rejects HTTP requests and cannot reach security.ubuntu.com, while the main
