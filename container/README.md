@@ -1,6 +1,6 @@
 # WeiQi Container
 
-统一的 WeiQi 开发环境。项目源码放在宿主机工作区并挂载进容器；工具链和缓存由 Docker 镜像/命名卷管理。容器重建不会删除源码。
+统一的 WeiQi 开发环境。项目源码放在宿主机工作区并挂载进容器；Docker 镜像只固化变化较少的操作系统、语言运行时、编译工具和系统依赖，项目命令、构建/发布脚本及项目清单始终从挂载的 GitHub 工作区读取。缓存由命名卷管理，容器重建不会删除源码或缓存。
 
 ## 首次部署
 
@@ -56,6 +56,8 @@ weiqi photo-training-setup
 任何更新、测试、编译、构建或产物校验失败都会停止流程，不进入发布阶段。Windows 使用现有 `/win` ZIP 分发格式，不另建安装包服务。
 
 也可以在容器已经就绪时直接运行 `docker exec weiqi-dev weiqi release`。
+
+镜像中的 `weiqi` 只是一个稳定的命令转发入口，实际逻辑位于 `/workspace/weiqi-dev/container/`。更新项目命令、构建脚本、发布脚本、`repos.tsv` 或 Android 辅助源码后，工作区同步即可生效，不需要重建镜像。只有修改 `container/Dockerfile` 中的基础系统或工具链定义时，才需要重新构建镜像。
 
 ### 发布凭据
 
