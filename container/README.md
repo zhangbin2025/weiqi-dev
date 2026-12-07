@@ -61,7 +61,7 @@ weiqi photo-training-setup
 
 首次运行 setup 时，会把旧 `weiqi-ops` 中现有的 `.env`、Release keystore 和签名属性文件复制到宿主机 `~/.config/weiqi-dev/` 下，并设置为仅当前用户可读写；容器只读挂载这些外部文件，不会把密钥写入镜像或项目仓库。后续请在该目录维护发布凭据。可通过 `WEIQI_RELEASE_ENV`、`WEIQI_RELEASE_SIGNING_DIR` 覆盖默认位置。
 
-现有 Cloudflare Worker 源码默认从 `~/weiqi-code/weiqi-bot-worker` 只读挂载；路径不同时设置 `WEIQI_WORKER_DIR`。该目录仅用于读取 Worker 入口和 Wrangler 配置，发布时会在临时目录组装 Web 产物，不会清理或覆盖原目录。
+Cloudflare bot-static Worker 的源码和 Wrangler 配置由本仓库的 `container/bot/` 维护。发布时，Release 脚本在临时目录中复制 Worker 源码和配置，并将 `weiqi-bot/dist-web/` 组装为 `public/` 后部署；临时目录在流程结束时自动清理，不依赖额外的 `weiqi-bot-worker` 工作区目录。
 
 ## 当前项目清单
 
@@ -77,7 +77,7 @@ weiqi photo-training-setup
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等。
 - Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，按需安装到持久化卷，不塞进基础镜像。Wine、Xvfb 和 rclone 属于统一镜像的 Windows 打包及发布工具。Android 官方命令行工具当前按 x86_64 Linux 容器安装；ARM 主机需使用 amd64 容器平台构建 Android。
-- 公开仓库可直接通过 HTTPS 克隆/拉取。`weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
+- 公开仓库可直接通过 HTTPS 克隆/拉取。 `weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。
 - 不把项目 `.env`、Cloudflare 凭据、Agent 配置或其他部署密钥复制进镜像。
@@ -95,6 +95,6 @@ weiqi katago-android-build          # 默认 KataGo v1.18.0
 weiqi katago-android-build 1.18.0
 ```
 
-Android 交叉编译固定使用 NDK `27.1.12297006`、Android API 24、`arm64-v8a` 和 OpenCL 后端。`android-setup` 会把 NDK、固定提交的 Khronos OpenCL-Headers，以及由 NDK 编译的 ARM64 OpenCL 链接 stub 放在 Android SDK 持久化卷中。stub 只用于链接，不提供运行时 OpenCL 实现；运行时仍使用设备系统驱动或应用已有的 clvk。
+Android 交叉编译固定使用 NDK `27.1.12297006`、Android API 24、`arm64-v8a` 和 OpenCL 后端。 `android-setup` 会把 NDK、固定提交的 Khronos OpenCL-Headers，以及由 NDK 编译的 ARM64 OpenCL 链接 stub 放在 Android SDK 持久化卷中。stub 只用于链接，不提供运行时 OpenCL 实现；运行时仍使用设备系统驱动或应用已有的 clvk。
 
 KataGo 源码版本标签会先解析为固定 commit，再下载对应源码归档；编译不依赖 Git clone，也不把构建机的 Git 状态写入二进制。编译默认最多并行 2 个任务，产物写入 Android SDK 持久化卷下独立生成的目录（`/opt/android-sdk/weiqi-build-output/katago-android/`），不会覆盖项目 `jniLibs` 中的文件；只生成 `libkatago.so` 和 NDK 的 `libc++_shared.so`，不会下载、编译或替换 `libOpenCL.so`。当前不启用 `BUILD_DISTRIBUTED`，不安装 libzip，因此 GTP、分析和对局引擎可用，但不包含分布式训练数据写入功能。需要在 Android 设备上验证实际 OpenCL 运行效果；容器内只能验证交叉编译产物的 ELF 架构和动态依赖。

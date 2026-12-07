@@ -40,12 +40,6 @@ fi
 if [[ ! -f "$WEIQI_RELEASE_SIGNING_DIR/keystore.properties" && -f "$OPS_CONFIG_DIR/keystore.properties" ]]; then
   install -m 0600 "$OPS_CONFIG_DIR/keystore.properties" "$WEIQI_RELEASE_SIGNING_DIR/keystore.properties"
 fi
-export WEIQI_WORKER_DIR="${WEIQI_WORKER_DIR:-$HOME/weiqi-code/weiqi-bot-worker}"
-if [[ ! -d "$WEIQI_WORKER_DIR" ]]; then
-  echo "Cloudflare bot worker source is missing: $WEIQI_WORKER_DIR" >&2
-  echo "Set WEIQI_WORKER_DIR to the existing weiqi-bot-worker checkout." >&2
-  exit 1
-fi
 EMPTY_FILE="$STATE_DIR/empty"
 : > "$EMPTY_FILE"
 chmod 0600 "$EMPTY_FILE"

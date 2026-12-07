@@ -44,7 +44,6 @@ services:
       WEIQI_RELEASE_ENV: /run/secrets/release.env
       WEIQI_RELEASE_SIGNING_PROPERTIES: /run/secrets/android-release/keystore.properties
       WEIQI_RELEASE_KEYSTORE: /run/secrets/android-release/release.keystore
-      WEIQI_WORKER_DIR: /workspace/weiqi-bot-worker
       PATH: /opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
     volumes:
       - type: bind
@@ -70,10 +69,6 @@ services:
       - type: bind
         source: ${WEIQI_RELEASE_SIGNING_DIR:?Set WEIQI_RELEASE_SIGNING_DIR}
         target: /run/secrets/android-release
-        read_only: true
-      - type: bind
-        source: ${WEIQI_WORKER_DIR:?Set WEIQI_WORKER_DIR}
-        target: /workspace/weiqi-bot-worker
         read_only: true
     restart: unless-stopped
 
