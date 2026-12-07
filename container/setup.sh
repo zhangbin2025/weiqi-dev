@@ -91,6 +91,25 @@ else
 fi
 
 COMPOSE=(docker compose --project-name weiqi-dev --project-directory "$SCRIPT_DIR" -f "$SCRIPT_DIR/compose.yaml")
+
+# The minimal Ubuntu build image has no CA bundle before APT installs
+# ca-certificates. Stage the host trust bundle temporarily for the initial
+# HTTPS APT bootstrap; it is a public CA bundle, not a credential or private key.
+BUILD_CA_DIR="$SCRIPT_DIR/.build-bootstrap"
+if [[ -e "$BUILD_CA_DIR" ]]; then
+  echo "Temporary build directory already exists: $BUILD_CA_DIR" >&2
+  echo "Inspect it before removing it, then rerun setup." >&2
+  exit 1
+fi
+HOST_CA_BUNDLE="${WEIQI_HOST_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}"
+if [[ ! -s "$HOST_CA_BUNDLE" ]]; then
+  echo "Host CA bundle is missing or empty: $HOST_CA_BUNDLE" >&2
+  exit 1
+fi
+mkdir -m 0700 "$BUILD_CA_DIR"
+trap 'rm -rf -- "$BUILD_CA_DIR"' EXIT
+install -m 0644 "$HOST_CA_BUNDLE" "$BUILD_CA_DIR/ca-certificates.crt"
+
 "${COMPOSE[@]}" build dev
 "${COMPOSE[@]}" up -d dev
 "${COMPOSE[@]}" exec -T dev weiqi init
