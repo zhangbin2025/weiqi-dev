@@ -78,6 +78,12 @@ NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
 export HTTP_PROXY HTTPS_PROXY NO_PROXY
 export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" no_proxy="$NO_PROXY"
 
+WEIQI_GIT_ONLY_PROXY="${WEIQI_GIT_ONLY_PROXY:-0}"
+if [[ "$WEIQI_GIT_ONLY_PROXY" != "0" && "$WEIQI_GIT_ONLY_PROXY" != "1" ]]; then
+  echo "WEIQI_GIT_ONLY_PROXY must be 0 or 1." >&2
+  exit 2
+fi
+
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   if [[ "$MODE" == "release" ]]; then
     echo "weiqi-dev has local changes; using the current local environment definition."
@@ -88,6 +94,21 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   fi
 else
   git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
+fi
+
+if [[ "$WEIQI_GIT_ONLY_PROXY" == "1" ]]; then
+  WEIQI_GIT_PROXY="${HTTPS_PROXY:-$HTTP_PROXY}"
+  if [[ -z "$WEIQI_GIT_PROXY" ]]; then
+    echo "Git-only proxy mode requires HTTP_PROXY or HTTPS_PROXY to be configured." >&2
+    exit 1
+  fi
+  export WEIQI_GIT_PROXY
+  export WEIQI_GIT_CONFIG_COUNT=3
+  unset HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy ALL_PROXY all_proxy
+  echo "Git-only proxy mode: host Git uses the proxy; Docker build and container non-Git traffic connect directly."
+else
+  export WEIQI_GIT_CONFIG_COUNT=2
+  export WEIQI_GIT_PROXY=""
 fi
 
 COMPOSE=(docker compose --project-name weiqi-dev --project-directory "$SCRIPT_DIR" -f "$SCRIPT_DIR/compose.yaml")
