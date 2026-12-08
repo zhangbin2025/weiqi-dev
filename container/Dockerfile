@@ -58,7 +58,7 @@ RUN set -eux; \
     chown -R "${DEV_UID}:${DEV_GID}" /workspace /opt/weiqi-home /opt/android-sdk /opt/venvs
 
 RUN set -eux; \
-    printf '%s\\n' \
+    printf '%s\n' \
       '#!/usr/bin/env bash' \
       'set -euo pipefail' \
       'exec /workspace/weiqi-dev/container/bin/weiqi "$@"' \
