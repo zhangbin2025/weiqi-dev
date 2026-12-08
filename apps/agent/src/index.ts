@@ -1,4 +1,5 @@
 import WebSocket from "ws";
+import { HttpsProxyAgent } from "https-proxy-agent";
 import {
   AgentHeartbeatAckSchema, AgentHelloAckSchema, HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_TIMEOUT_MS, RpcRequestSchema, type RpcResponse
@@ -29,6 +30,9 @@ async function run(): Promise<void> {
   process.once("SIGTERM", () => { stopping = true; });
 
   let backoff = BACKOFF_MIN_MS;
+  const proxyUrl = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
+  const proxyAgent = proxyUrl ? new HttpsProxyAgent(proxyUrl) : undefined;
+  if (proxyUrl) process.stdout.write("[agent] WebSocket proxy enabled\n");
   while (!stopping) {
     await new Promise<void>((resolve) => {
       const socket = new WebSocket(config.workerUrl, {
@@ -36,8 +40,9 @@ async function run(): Promise<void> {
           Authorization: "Bearer " + config.token,
           "X-WeiQi-Device-Id": config.deviceId
         },
-        handshakeTimeout: 10_000,
-        maxPayload: 1_000_000
+        handshakeTimeout: 15_000,
+        maxPayload: 1_000_000,
+        agent: proxyAgent
       });
       let helloAccepted = false;
       let settled = false;
