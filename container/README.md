@@ -52,7 +52,7 @@ weiqi shell
 
 也可以在容器已经就绪时直接运行 `docker exec weiqi-dev weiqi release`。
 
-镜像中的 `weiqi` 只是一个稳定的命令转发入口，实际逻辑位于 `/workspace/weiqi-dev/container/`。更新项目命令、构建脚本、发布脚本、`repos.tsv` 或 Android 辅助源码后，工作区同步即可生效，不需要重建镜像。只有修改 `container/Dockerfile` 中的基础系统或工具链定义时，才需要重新构建镜像。
+镜像中的 `weiqi` 只是一个稳定的命令转发入口，实际逻辑位于 `/workspace/weiqi-dev/container/`。更新 `weiqi` 命令、发布编排脚本或 `repos.tsv` 后，工作区同步即可生效，不需要重建镜像。只有修改 `container/Dockerfile` 中的基础系统或工具链定义时，才需要重新构建镜像。
 
 ### 发布凭据
 
@@ -73,7 +73,7 @@ Cloudflare bot Worker 的源码和 Wrangler 配置由本仓库的 `container/bot
 ## 环境边界
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等。
-- Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，按需安装到持久化卷，不塞进基础镜像。Wine、Xvfb 和 rclone 属于统一镜像的 Windows 打包及发布工具。Android 官方命令行工具当前按 x86_64 Linux 容器安装；ARM 主机需使用 amd64 容器平台构建 Android。
+- Android SDK/NDK 和 `weiqi-photo` 的训练依赖体积较大，由对应项目按需安装到持久化卷，不塞进基础镜像，也不由 `weiqi` 命令维护。Wine、Xvfb 和 rclone 属于统一镜像的 Windows 打包及发布工具。Android 官方命令行工具当前要求 x86_64 Linux 容器；ARM 主机需使用 amd64 容器平台构建 Android。
 - 公开仓库可直接通过 HTTPS 克隆/拉取。 `weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。
