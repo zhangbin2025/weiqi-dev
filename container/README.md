@@ -22,16 +22,10 @@ curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/contain
 weiqi doctor
 weiqi status
 weiqi update
-weiqi test weiqi-dev
-weiqi test weiqi-bot
-weiqi build weiqi-bot
-weiqi build app                 # Android Debug APK
-weiqi build app --release       # signed Android Release APK
-weiqi wrangler proxy dev
-weiqi wrangler llm dev
-weiqi android-setup
-weiqi photo-training-setup
+weiqi shell
 ```
+
+`weiqi` 只提供工作区和容器管理命令，不封装项目依赖安装、测试、编译、构建或部署。进入对应项目目录，按该项目 README / package.json / scripts 中的正式命令操作。
 
 `weiqi update` 只更新工作区干净的 Git 仓库，使用 fast-forward；遇到未提交修改、分叉或 detached HEAD 会停止该仓库更新，不会 reset、stash 或覆盖本地工作。
 
@@ -43,17 +37,18 @@ weiqi photo-training-setup
 ~/weiqi-build/weiqi-dev/container/setup.sh release
 ```
 
-流程会先更新开发环境并检查/构建基础镜像（仅基础工具链定义变化时才会实际重建镜像），然后在同一个容器中串行执行：
+流程会先更新开发环境并检查/构建基础镜像（仅基础工具链定义变化时才会实际重建镜像），然后由发布编排脚本串行调用各项目自己的依赖安装、测试和构建命令：
 
 1. 更新工作区 GitHub 项目（只允许干净仓库 fast-forward，不覆盖本地修改）
-2. 安装依赖并运行 bot / worker 测试、TypeScript 编译
-3. 构建 Web
-4. 使用镜像内 Wine + Xvfb 构建 Windows x64 ZIP
-5. 使用外置 Release keystore 构建并验证 Android APK
-6. 校验所有产物后部署 Web Worker，并上传 APK / Windows ZIP 到现有 Cloudflare R2
-7. 检查 `bot.weiqi.lol` 的版本和下载 API
+2. 按各项目锁文件安装依赖
+3. 调用 bot / worker 自己的测试和 TypeScript 构建命令
+4. 调用 bot 自己的 Web 构建命令
+5. 使用镜像内 Wine + Xvfb 调用 bot 的 Windows x64 打包工具
+6. 调用 Android Gradle 构建并验证 Release APK
+7. 校验所有产物后部署 Web Worker，并上传 APK / Windows ZIP 到现有 Cloudflare R2
+8. 检查 `bot.weiqi.lol` 的版本和下载 API
 
-任何更新、测试、编译、构建或产物校验失败都会停止流程，不进入发布阶段。Windows 使用现有 `/win` ZIP 分发格式，不另建安装包服务。
+发布脚本只负责跨项目串行编排和部署，不再提供通用的项目构建封装。任何更新、测试、编译、构建或产物校验失败都会停止流程，不进入发布阶段。Windows 使用现有 `/win` ZIP 分发格式，不另建安装包服务。
 
 也可以在容器已经就绪时直接运行 `docker exec weiqi-dev weiqi release`。
 
@@ -88,15 +83,3 @@ Cloudflare bot Worker 的源码和 Wrangler 配置由本仓库的 `container/bot
 ## 安全说明
 
 不要将 Token 写入 Git remote URL、Dockerfile、镜像构建参数或仓库文件。部署凭据继续放在各项目仓库外的本地配置中。
-
-## Android KataGo 编译
-
-```bash
-weiqi android-setup
-weiqi katago-android-build          # 默认 KataGo v1.18.0
-weiqi katago-android-build 1.18.0
-```
-
-Android 交叉编译固定使用 NDK `27.1.12297006`、Android API 24、`arm64-v8a` 和 OpenCL 后端。 `android-setup` 会把 NDK、固定提交的 Khronos OpenCL-Headers，以及由 NDK 编译的 ARM64 OpenCL 链接 stub 放在 Android SDK 持久化卷中。stub 只用于链接，不提供运行时 OpenCL 实现；运行时仍使用设备系统驱动或应用已有的 clvk。
-
-KataGo 源码版本标签会先解析为固定 commit，再下载对应源码归档；编译不依赖 Git clone，也不把构建机的 Git 状态写入二进制。编译默认最多并行 2 个任务，产物写入 Android SDK 持久化卷下独立生成的目录（`/opt/android-sdk/weiqi-build-output/katago-android/`），不会覆盖项目 `jniLibs` 中的文件；只生成 `libkatago.so` 和 NDK 的 `libc++_shared.so`，不会下载、编译或替换 `libOpenCL.so`。当前不启用 `BUILD_DISTRIBUTED`，不安装 libzip，因此 GTP、分析和对局引擎可用，但不包含分布式训练数据写入功能。需要在 Android 设备上验证实际 OpenCL 运行效果；容器内只能验证交叉编译产物的 ELF 架构和动态依赖。
