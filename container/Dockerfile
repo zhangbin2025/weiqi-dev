@@ -31,6 +31,9 @@ RUN sed -i \
       build-essential cmake pkg-config \
       unzip zip xz-utils file procps lsof iproute2 \
       openjdk-17-jdk-headless tini \
+    && if [ "${TARGETARCH:-amd64}" = "amd64" ]; then \
+         apt-get install -y --no-install-recommends wine wine64; \
+       fi \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -55,7 +58,7 @@ RUN set -eux; \
     chown -R "${DEV_UID}:${DEV_GID}" /workspace /opt/weiqi-home /opt/android-sdk /opt/venvs
 
 RUN set -eux; \
-    printf '%s\n' \
+    printf '%s\\n' \
       '#!/usr/bin/env bash' \
       'set -euo pipefail' \
       'exec /workspace/weiqi-dev/container/bin/weiqi "$@"' \
