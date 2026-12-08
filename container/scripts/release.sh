@@ -52,14 +52,17 @@ else
   weiqi update --exclude weiqi-dev
 fi
 
-step "2/8 安装依赖并运行测试"
-weiqi install
-weiqi test weiqi-bot
-weiqi test weiqi-worker
+step "2/8 按各项目自己的锁文件安装依赖"
+(cd "$DEV_DIR" && npm ci)
+(cd "$WORKSPACE/weiqi-worker" && npm ci)
+(cd "$BOT_DIR" && npm ci)
+(cd "$DESKTOP_DIR" && npm ci)
 
-step "3/8 编译 TypeScript"
-weiqi build weiqi-bot
-weiqi build weiqi-worker
+step "3/8 运行测试并编译 TypeScript"
+(cd "$BOT_DIR" && npm test)
+(cd "$WORKSPACE/weiqi-worker" && npm run test:run)
+(cd "$BOT_DIR" && npm run typecheck && npm run build)
+(cd "$WORKSPACE/weiqi-worker" && npm run typecheck && npm run build)
 
 step "4/8 构建 Web"
 (cd "$BOT_DIR" && npm run build:web)
