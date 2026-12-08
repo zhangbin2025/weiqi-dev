@@ -67,6 +67,10 @@ services:
         source: ${WEIQI_GITCONFIG:?Set WEIQI_GITCONFIG}
         target: /opt/weiqi-home/.gitconfig
         read_only: true
+      - type: bind
+        source: ${WEIQI_CLOUDFLARE_ENV_FILE:?Set WEIQI_CLOUDFLARE_ENV_FILE}
+        target: /run/secrets/cloudflare.env
+        read_only: true
     restart: unless-stopped
 
 volumes:
