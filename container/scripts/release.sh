@@ -124,7 +124,7 @@ WIN_REMOTE_SIZE="$(curl -fsS "https://bot.weiqi.lol/api/win/info?verify=$(date +
 
 step "8/8 部署 Web 并验证线上版本"
 WRANGLER="$DEV_DIR/node_modules/.bin/wrangler"
-[[ -x "$WRANGLER" ]] || fail "weiqi-dev 的 Wrangler 未安装，请先执行 weiqi install"
+[[ -x "$WRANGLER" ]] || fail "weiqi-dev 的 Wrangler 未安装，请按 weiqi-dev 项目依赖说明安装"
 cp -a "$WORKER_DIR/src" "$STAGING_DIR/src"
 cp "$WORKER_DIR/wrangler.toml" "$STAGING_DIR/wrangler.toml"
 if [[ -f "$WORKER_DIR/package.json" ]]; then cp "$WORKER_DIR/package.json" "$STAGING_DIR/package.json"; fi
