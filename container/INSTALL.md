@@ -37,33 +37,24 @@ chmod 700 ~/.config/weiqi-dev/release-signing
 chmod 600 ~/.config/weiqi-dev/release-signing/*
 ```
 
-准备 Cloudflare 凭据文件 `~/.config/weiqi-dev/.env`。Agent 部署至少需要 `CLOUDFLARE_API_TOKEN`；涉及 R2 发布时还需对应的 Account ID 和 R2 密钥：
+准备统一 Cloudflare/R2 凭据文件 `~/.config/weiqi-dev/.env`：
 
 ```bash
 mkdir -p ~/.config/weiqi-dev
 chmod 700 ~/.config/weiqi-dev
 touch ~/.config/weiqi-dev/.env
-# 在 ~/.config/weiqi-dev/.env 中填写所需变量
 chmod 600 ~/.config/weiqi-dev/.env
 ```
 
-变量名：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_ACCOUNT_ID`。
+文件中只需配置以下三个变量：
 
-网络要求：宿主机代理上游监听 `127.0.0.1:1080`，并启动宿主机 TCP 转发器，将 Docker bridge gateway 的 `:1081` 转发到 `127.0.0.1:1080`。先让宿主机命令使用本地代理：
-
-```bash
-export HTTP_PROXY=http://127.0.0.1:1080
-export HTTPS_PROXY=http://127.0.0.1:1080
-export http_proxy="$HTTP_PROXY"
-export https_proxy="$HTTPS_PROXY"
+```dotenv
+CLOUDFLARE_API_TOKEN=...
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
 ```
 
-转发器是宿主机网络组件，不由容器安装脚本生成；需先将脚本部署到新机器。当前机器使用 `~/.local/bin/weiqi-proxy-forward.py`，启动命令：
-
-```bash
-mkdir -p ~/.local/state
-nohup python3 ~/.local/bin/weiqi-proxy-forward.py > ~/.local/state/weiqi-proxy-forward.log 2>&1 < /dev/null &
-```
+代理不是安装前置条件；安装过程使用机器当前可用的网络配置，不要求固定代理地址、端口或额外转发脚本。
 
 ## 2. 一条命令安装容器和项目
 
@@ -103,4 +94,4 @@ git pull --ff-only
 bash container/setup.sh
 ```
 
-源码和配置在宿主机工作区；容器重建不会删除源码及命名卷缓存。签名文件、GitHub 凭据和 Cloudflare 凭据始终保留在宿主机，不进入镜像或 Git。
+源码和配置在宿主机工作区；容器重建不会删除源码及命名卷缓存。签名文件、GitHub 凭据和 Cloudflare/R2 凭据始终保留在宿主机，不进入镜像或 Git。
