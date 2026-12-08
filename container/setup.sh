@@ -75,7 +75,7 @@ docker_info_value() {
 # proxy through the Docker bridge. The host Git pull may use its own loopback
 # endpoint; that setting is deliberately not passed into the container.
 WEIQI_CONTAINER_PROXY="${WEIQI_CONTAINER_PROXY:-http://172.18.0.1:1081}"
-WEIQI_HOST_GIT_PROXY="${WEIQI_HOST_GIT_PROXY:-${HTTPS_PROXY:-${HTTP_PROXY:-}}}"
+WEIQI_HOST_GIT_PROXY="${WEIQI_HOST_GIT_PROXY:-${HTTPS_PROXY:-${HTTP_PROXY:-http://127.0.0.1:1080}}}"
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
 HTTP_PROXY="$WEIQI_CONTAINER_PROXY"
 HTTPS_PROXY="$WEIQI_CONTAINER_PROXY"
