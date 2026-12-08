@@ -95,7 +95,7 @@ for key in sorted(added):
 fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8") as output:
     output.write("\n".join(lines).rstrip() + "\n")
-os.chmod(target, 0o600)
+os.chmod(str(target), 0o600)
 if added:
     print("Migrated shared credentials:", ", ".join(sorted(added)))
 else:
