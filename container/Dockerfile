@@ -18,15 +18,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/opt/weiqi-home/.cache/ms-playwright \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/bin:$PATH
 
-# Bootstrap the CA trust store from the host. The minimal Ubuntu base image
-# has no CA bundle yet, so APT cannot validate HTTPS until ca-certificates is
-# installed. setup.sh stages the host's public CA bundle in the build context
-# and removes it after the build.
 COPY container/.build-bootstrap/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
-# Use the official Ubuntu archive over HTTPS. The configured network proxy
-# rejects HTTP requests and cannot reach security.ubuntu.com, while the main
-# archive serves all Noble pockets including noble-security.
 RUN sed -i \
       -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
       -e 's|http://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
@@ -37,7 +30,7 @@ RUN sed -i \
       python3 python3-dev python3-venv python3-pip \
       build-essential cmake pkg-config \
       unzip zip xz-utils file procps lsof iproute2 \
-      openjdk-17-jdk-headless wine wine64 xvfb rclone tini \
+      openjdk-17-jdk-headless tini \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -61,8 +54,6 @@ RUN set -eux; \
       /opt/weiqi-home/.npm /opt/weiqi-home/.cache/pip /opt/weiqi-home/.cache/ms-playwright; \
     chown -R "${DEV_UID}:${DEV_GID}" /workspace /opt/weiqi-home /opt/android-sdk /opt/venvs
 
-# Keep only a stable command shim in the image. The actual command and
-# project scripts are loaded from the mounted GitHub workspace at runtime.
 RUN set -eux; \
     printf '%s\n' \
       '#!/usr/bin/env bash' \
