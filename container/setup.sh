@@ -79,10 +79,16 @@ for source in sources:
 
 lines = original.splitlines()
 present = set()
-for line in lines:
+for index, line in enumerate(lines):
     match = re.match(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
-    if match:
-        present.add(match.group(1))
+    if not match:
+        continue
+    key = match.group(1)
+    present.add(key)
+    if key in added:
+        current = line.split("=", 1)[1].strip().strip("\"'") if "=" in line else ""
+        if not current:
+            lines[index] = f"{key}={added[key]}"
 for key in sorted(added):
     if key not in present:
         lines.append(f"{key}={added[key]}")
