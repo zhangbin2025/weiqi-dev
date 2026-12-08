@@ -36,6 +36,8 @@ RUN sed -i \
        fi \
     && rm -rf /var/lib/apt/lists/*
 
+# Install rclone separately so changes here do not invalidate the base APT layer.
+RUN curl -fsSL https://rclone.org/install.sh | bash
 RUN set -eux; \
     case "${TARGETARCH:-amd64}" in \
       amd64) NODE_ARCH=x64 ;; \
