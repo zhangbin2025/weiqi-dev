@@ -49,7 +49,16 @@ chmod 600 ~/.config/weiqi-dev/.env
 
 变量名：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_ACCOUNT_ID`。
 
-网络要求：宿主机代理上游监听 `127.0.0.1:1080`，并启动宿主机 TCP 转发器，将 Docker bridge gateway 的 `:1081` 转发到 `127.0.0.1:1080`。转发器是宿主机网络组件，不由容器安装脚本生成；需先将脚本部署到新机器。当前机器使用 `~/.local/bin/weiqi-proxy-forward.py`，启动命令：
+网络要求：宿主机代理上游监听 `127.0.0.1:1080`，并启动宿主机 TCP 转发器，将 Docker bridge gateway 的 `:1081` 转发到 `127.0.0.1:1080`。先让宿主机命令使用本地代理：
+
+```bash
+export HTTP_PROXY=http://127.0.0.1:1080
+export HTTPS_PROXY=http://127.0.0.1:1080
+export http_proxy="$HTTP_PROXY"
+export https_proxy="$HTTPS_PROXY"
+```
+
+转发器是宿主机网络组件，不由容器安装脚本生成；需先将脚本部署到新机器。当前机器使用 `~/.local/bin/weiqi-proxy-forward.py`，启动命令：
 
 ```bash
 mkdir -p ~/.local/state
