@@ -147,10 +147,10 @@ if [[ "$MODE" == "release" ]]; then
   "${COMPOSE[@]}" exec -T dev weiqi release
 else
   "${COMPOSE[@]}" exec -T dev weiqi update
-  "${COMPOSE[@]}" exec -T dev weiqi install
   "${COMPOSE[@]}" exec -T dev weiqi doctor
   echo
   echo 'WeiQi development container is ready.'
   echo 'Enter it with: docker exec -it weiqi-dev weiqi shell'
   echo 'Check projects with: docker exec -it weiqi-dev weiqi status'
+  echo 'Install dependencies and build each project using its own documented commands.'
 fi
