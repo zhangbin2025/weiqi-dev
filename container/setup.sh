@@ -92,7 +92,7 @@ for index, line in enumerate(lines):
 for key in sorted(added):
     if key not in present:
         lines.append("{}={}".format(key, added[key]))
-fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8") as output:
     output.write("\n".join(lines).rstrip() + "\n")
 os.chmod(target, 0o600)
