@@ -93,7 +93,16 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
     exit 1
   fi
 else
-  git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
+  if [[ "$WEIQI_GIT_ONLY_PROXY" == "1" ]]; then
+    WEIQI_GIT_PROXY="${HTTPS_PROXY:-$HTTP_PROXY}"
+    if [[ -z "$WEIQI_GIT_PROXY" ]]; then
+      echo "Git-only proxy mode requires HTTP_PROXY or HTTPS_PROXY to be configured." >&2
+      exit 1
+    fi
+    git -c http.proxy="$WEIQI_GIT_PROXY" -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
+  else
+    git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
+  fi
 fi
 
 if [[ "$WEIQI_GIT_ONLY_PROXY" == "1" ]]; then
