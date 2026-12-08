@@ -126,8 +126,11 @@ cmd_doctor() {
 }
 
 
+AGENT_TOKEN_TMP=""
+trap 'if [[ -n "${AGENT_TOKEN_TMP:-}" ]]; then rm -f -- "$AGENT_TOKEN_TMP"; fi' EXIT
+
 cmd_agent_install() {
-  local ROOT STATE_DIR CONFIG TOKEN_FILE
+  local ROOT STATE_DIR CONFIG AGENT_TOKEN_TMP
   ROOT="$(cd "$CONTAINER_DIR/.." && pwd)"
   STATE_DIR="$HOME/.config/weiqi-dev"
   CONFIG="$STATE_DIR/agent.json"
@@ -143,19 +146,18 @@ cmd_agent_install() {
   echo "[agent] Building Agent"
   (cd "$ROOT" && npm run build --workspace @weiqi-dev/protocol && npm run build --workspace @weiqi-dev/agent)
 
-  TOKEN_FILE="$(mktemp "$STATE_DIR/.agent-token.XXXXXX")"
-  chmod 0600 "$TOKEN_FILE"
-  trap 'rm -f -- "$TOKEN_FILE"' EXIT
+  AGENT_TOKEN_TMP="$(mktemp "$STATE_DIR/.agent-token.XXXXXX")"
+  chmod 0600 "$AGENT_TOKEN_TMP"
 
   if [[ -s "$CONFIG" ]]; then
     chmod 0600 "$CONFIG"
-    node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(typeof c.token!=="string" || c.token.length<32) throw new Error("Existing Agent config has no valid token"); fs.writeFileSync(process.argv[2],c.token+"\n",{mode:0o600});' "$CONFIG" "$TOKEN_FILE"
+    node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(typeof c.token!=="string" || c.token.length<32) throw new Error("Existing Agent config has no valid token"); fs.writeFileSync(process.argv[2],c.token+"\n",{mode:0o600});' "$CONFIG" "$AGENT_TOKEN_TMP"
   else
-    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://weiqi-dev.195021300.workers.dev/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$TOKEN_FILE"
+    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://weiqi-dev.195021300.workers.dev/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$AGENT_TOKEN_TMP"
   fi
 
   echo "[agent] Syncing authentication with Cloudflare"
-  (cd "$ROOT" && bash scripts/with-cloudflare-env.sh node_modules/.bin/wrangler secret put AGENT_TOKEN < "$TOKEN_FILE")
+  (cd "$ROOT/apps/cloudflare" && bash ../../scripts/with-cloudflare-env.sh ../../node_modules/.bin/wrangler secret put AGENT_TOKEN < "$AGENT_TOKEN_TMP")
   (cd "$ROOT" && npm run deploy --workspace @weiqi-dev/cloudflare)
 
   echo "[agent] Starting background supervisor"
