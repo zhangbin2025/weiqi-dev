@@ -10,23 +10,18 @@ usage() {
 WeiQi development environment
 
 Usage:
-  weiqi init                 Clone missing GitHub projects into /workspace
-  weiqi install              Install locked Node dependencies for projects
-  weiqi update               Fetch and fast-forward clean Git repositories
-  weiqi status               Show Git status for all projects
-  weiqi doctor               Check the container toolchain
-  weiqi shell                Open a shell in the workspace
-  weiqi test <project>       Run a project's tests
-  weiqi build <project>      Run a project's build/typecheck
-  weiqi release              Update, test, build and publish Web/Windows/Android
-  weiqi build app [--release] Build Android APK (debug by default)
-  weiqi android-setup        Install Android SDK/NDK and KataGo OpenCL build dependencies
-  weiqi katago-android-build [version]  Cross-compile KataGo for Android arm64-v8a
-  weiqi photo-training-setup Create the photo-training Python environment
-  weiqi wrangler <proxy|llm> <command> Run Wrangler against a project config
+  weiqi init       Clone missing GitHub projects into /workspace
+  weiqi update     Fetch and fast-forward clean Git repositories
+  weiqi status     Show Git status for all projects
+  weiqi doctor     Check the container's general toolchain
+  weiqi shell      Open a shell in the workspace
+  weiqi release    Run the cross-project release orchestration
 
 Projects: weiqi-dev, weiqi-bot, weiqi-worker, weiqi-proxy,
           weiqi-assets, weiqi-photo, weiqi-llm
+
+Project-specific dependency installation, tests, builds and deployment
+are maintained and invoked by each project's own scripts.
 HELP
 }
 
@@ -54,54 +49,6 @@ cmd_init() {
       git clone "$url" "$dir"
     fi
   done < <(repo_rows)
-}
-
-cmd_install() {
-  local name dir
-  for name in weiqi-dev weiqi-worker weiqi-bot weiqi-photo; do
-    dir="$(project_dir "$name")"
-    [[ -d "$dir" ]] || { echo "[skip] $name is not present"; continue; }
-    case "$name" in
-      weiqi-dev|weiqi-bot)
-        if [[ -f "$dir/package-lock.json" ]]; then
-          if [[ ! -f "$dir/node_modules/.package-lock.json" || "$dir/package-lock.json" -nt "$dir/node_modules/.package-lock.json" ]]; then
-            echo "[npm ci] $name"
-            (cd "$dir" && npm ci)
-          else
-            echo "[ready] $name dependencies are current"
-          fi
-        else
-          echo "[skip] $name has no package-lock.json" >&2
-        fi
-        ;;
-      weiqi-worker)
-        if [[ -f "$dir/package-lock.json" ]]; then
-          if [[ ! -f "$dir/node_modules/.package-lock.json" || "$dir/package-lock.json" -nt "$dir/node_modules/.package-lock.json" ]]; then
-            echo "[npm ci] $name"
-            (cd "$dir" && npm ci)
-          else
-            echo "[ready] $name dependencies are current"
-          fi
-        elif [[ -f "$dir/package.json" && ! -d "$dir/node_modules" ]]; then
-          (cd "$dir" && npm install --no-save --package-lock=false)
-        fi
-        ;;
-      weiqi-photo)
-        echo "[skip] $name inference package has no external npm dependencies"
-        ;;
-    esac
-  done
-
-  local desktop_dir
-  desktop_dir="$(project_dir weiqi-bot)/clients/desktop"
-  if [[ -d "$desktop_dir" && -f "$desktop_dir/package-lock.json" ]]; then
-    if [[ ! -f "$desktop_dir/node_modules/.package-lock.json" || "$desktop_dir/package-lock.json" -nt "$desktop_dir/node_modules/.package-lock.json" ]]; then
-      echo "[npm ci] weiqi-bot/clients/desktop"
-      (cd "$desktop_dir" && npm ci)
-    else
-      echo "[ready] weiqi-bot/clients/desktop dependencies are current"
-    fi
-  fi
 }
 
 cmd_status() {
@@ -171,11 +118,6 @@ cmd_doctor() {
   java -version 2>&1 | head -1
   printf 'Workspace: %s\n' "$WORKSPACE"
   [[ -d "$WORKSPACE" ]] || { echo 'Workspace directory is missing' >&2; return 1; }
-  if [[ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
-    echo 'Android SDK: installed'
-  else
-    echo 'Android SDK: not installed (run: weiqi android-setup)'
-  fi
   if git config --global --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
     echo 'Git author: configured'
   else
@@ -183,80 +125,13 @@ cmd_doctor() {
   fi
 }
 
-cmd_project_script() {
-  local action="$1" name="$2" dir="$3" script="$4"
-  [[ -d "$dir" ]] || { echo "$name is not present at $dir" >&2; return 1; }
-  if [[ -f "$dir/package.json" ]]; then
-    (cd "$dir" && npm run "$script")
-  else
-    echo "$name has no package.json; no generic $action script is defined" >&2
-    return 1
-  fi
-}
-
 case "${1:-}" in
   init) cmd_init ;;
-  install) cmd_install ;;
   update) shift; cmd_update "$@" ;;
   release) shift; exec "$CONTAINER_DIR/scripts/release.sh" "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   shell) exec bash -l ;;
-  test)
-    [[ $# -ge 2 ]] || { usage; exit 2; }
-    case "$2" in
-      weiqi-dev|weiqi-bot) cmd_project_script test "$2" "$(project_dir "$2")" test ;;
-      weiqi-worker) cmd_project_script test "$2" "$(project_dir "$2")" test:run ;;
-      weiqi-assets) cmd_project_script test "$2" "$(project_dir "$2")" validate ;;
-      weiqi-llm) (cd "$(project_dir "$2")" && node --test tests/*.test.mjs) ;;
-      *) echo "No test command configured for $2" >&2; exit 2 ;;
-    esac
-    ;;
-  build)
-    [[ $# -ge 2 ]] || { usage; exit 2; }
-    case "$2" in
-      weiqi-dev) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
-      weiqi-bot) (cd "$(project_dir "$2")" && npm run typecheck && npm run build) ;;
-      weiqi-worker) (cd "$(project_dir "$2")" && npm run build) ;;
-      weiqi-assets) (cd "$(project_dir "$2")" && npm run validate) ;;
-      app) exec "$CONTAINER_DIR/scripts/android-build.sh" "${@:3}" ;;
-      *) echo "No build command configured for $2" >&2; exit 2 ;;
-    esac
-    ;;
-  android-setup) exec "$CONTAINER_DIR/scripts/android-setup.sh" ;;
-  katago-android-build)
-    version="${2:-1.18.0}"
-    normalized_version="${version#v}"
-    [[ "$normalized_version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "Invalid KataGo version: $version" >&2; exit 2; }
-    bot_dir="$(project_dir weiqi-bot)"
-    [[ -x "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION:-27.1.12297006}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]] || { echo 'Android toolchain missing; run: weiqi android-setup' >&2; exit 1; }
-    [[ -f "$bot_dir/scripts/upgrade-katago-android.sh" ]] || { echo 'weiqi-bot source is missing' >&2; exit 1; }
-    output_root="$ANDROID_HOME/weiqi-build-output/katago-android"
-    mkdir -p "$output_root"
-    export KATAGO_OUTPUT_DIR="$(mktemp -d "$output_root/${normalized_version}.XXXXXX")"
-    export KATAGO_BUILD_JOBS="${KATAGO_BUILD_JOBS:-2}"
-    echo "KataGo artifacts will be kept outside the project at: $KATAGO_OUTPUT_DIR"
-    exec "$bot_dir/scripts/upgrade-katago-android.sh" "$version" --skip-clvk
-    ;;
-  wrangler)
-    [[ $# -ge 3 ]] || { usage; exit 2; }
-    project="$2"; shift 2
-    case "$project" in
-      proxy) config="$(project_dir weiqi-proxy)/wrangler.toml" ;;
-      llm) config="$(project_dir weiqi-llm)/wrangler.toml" ;;
-      *) echo "Unknown Wrangler project: $project" >&2; exit 2 ;;
-    esac
-    [[ -f "$config" ]] || { echo "Wrangler config not found: $config" >&2; exit 1; }
-    [[ -x "$(project_dir weiqi-dev)/node_modules/.bin/wrangler" ]] || { echo "Install weiqi-dev dependencies first: weiqi install" >&2; exit 1; }
-    exec "$(project_dir weiqi-dev)/node_modules/.bin/wrangler" "$@" --config "$config"
-    ;;
-  photo-training-setup)
-    PHOTO_DIR="$(project_dir weiqi-photo)"
-    [[ -f "$PHOTO_DIR/requirements.txt" ]] || { echo 'weiqi-photo/requirements.txt is missing' >&2; exit 1; }
-    python3 -m venv /opt/venvs/weiqi-photo
-    /opt/venvs/weiqi-photo/bin/pip install --upgrade pip
-    /opt/venvs/weiqi-photo/bin/pip install -r "$PHOTO_DIR/requirements.txt"
-    ;;
   help|-h|--help|'') usage ;;
   *) usage >&2; exit 2 ;;
 esac
