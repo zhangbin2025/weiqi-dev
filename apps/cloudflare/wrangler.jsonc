@@ -24,5 +24,8 @@
         "DeviceBridge"
       ]
     }
-  ]
+  ],
+  "vars": {
+    "DEFAULT_DEVICE_ID": "weiqi-dev"
+  }
 }

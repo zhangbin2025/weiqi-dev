@@ -15,6 +15,7 @@ Usage:
   weiqi status     Show Git status for all projects
   weiqi doctor     Check the container's general toolchain
   weiqi shell      Open a shell in the workspace
+  weiqi agent install  Install, configure and start the remote Agent
 
 Projects: weiqi-dev, weiqi-bot, weiqi-worker, weiqi-proxy,
           weiqi-assets, weiqi-photo, weiqi-llm
@@ -124,12 +125,57 @@ cmd_doctor() {
   fi
 }
 
+
+cmd_agent_install() {
+  local ROOT STATE_DIR CONFIG TOKEN_FILE
+  ROOT="$(cd "$CONTAINER_DIR/.." && pwd)"
+  STATE_DIR="\${HOME}/.config/weiqi-dev"
+  CONFIG="$STATE_DIR/agent.json"
+  mkdir -p "$STATE_DIR"
+  chmod 0700 "$STATE_DIR"
+  [[ ! -L "$CONFIG" ]] || { echo "[agent] Refusing symlink config: $CONFIG" >&2; return 1; }
+
+  if [[ ! -x "$ROOT/node_modules/.bin/wrangler" || ! -x "$ROOT/node_modules/.bin/tsc" ]]; then
+    echo "[agent] Installing project dependencies"
+    (cd "$ROOT" && npm ci)
+  fi
+
+  echo "[agent] Building Agent"
+  (cd "$ROOT" && npm run build --workspace @weiqi-dev/protocol && npm run build --workspace @weiqi-dev/agent)
+
+  TOKEN_FILE="$(mktemp "$STATE_DIR/.agent-token.XXXXXX")"
+  chmod 0600 "$TOKEN_FILE"
+  trap 'rm -f -- "$TOKEN_FILE"' EXIT
+
+  if [[ -s "$CONFIG" ]]; then
+    chmod 0600 "$CONFIG"
+    node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(typeof c.token!=="string" || c.token.length<32) throw new Error("Existing Agent config has no valid token"); fs.writeFileSync(process.argv[2],c.token+"\n",{mode:0o600});' "$CONFIG" "$TOKEN_FILE"
+  else
+    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://weiqi-dev.195021300.workers.dev/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$TOKEN_FILE"
+  fi
+
+  echo "[agent] Syncing authentication with Cloudflare"
+  (cd "$ROOT" && bash scripts/with-cloudflare-env.sh node_modules/.bin/wrangler secret put AGENT_TOKEN < "$TOKEN_FILE")
+  (cd "$ROOT" && npm run deploy --workspace @weiqi-dev/cloudflare)
+
+  echo "[agent] Starting background supervisor"
+  nohup "$CONTAINER_DIR/bin/agent-supervisor.sh" >> "$STATE_DIR/agent.log" 2>&1 </dev/null &
+  echo "[agent] Installed. Check connection with: tail -n 30 $STATE_DIR/agent.log"
+}
+
 case "${1:-}" in
   init) cmd_init ;;
   update) shift; cmd_update "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   shell) exec bash -l ;;
+  agent)
+    shift
+    case "${1:-}" in
+      install) shift; [[ $# -eq 0 ]] || { echo "Usage: weiqi agent install" >&2; exit 2; }; cmd_agent_install ;;
+      *) echo "Usage: weiqi agent install" >&2; exit 2 ;;
+    esac
+    ;;
   help|-h|--help|'') usage ;;
   *) usage >&2; exit 2 ;;
 esac
