@@ -15,7 +15,6 @@ Usage:
   weiqi status     Show Git status for all projects
   weiqi doctor     Check the container's general toolchain
   weiqi shell      Open a shell in the workspace
-  weiqi release    Run the cross-project release orchestration
 
 Projects: weiqi-dev, weiqi-bot, weiqi-worker, weiqi-proxy,
           weiqi-assets, weiqi-photo, weiqi-llm
@@ -128,7 +127,6 @@ cmd_doctor() {
 case "${1:-}" in
   init) cmd_init ;;
   update) shift; cmd_update "$@" ;;
-  release) shift; exec "$CONTAINER_DIR/scripts/release.sh" "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   shell) exec bash -l ;;
