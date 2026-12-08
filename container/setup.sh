@@ -84,6 +84,12 @@ if [[ "$WEIQI_GIT_ONLY_PROXY" != "0" && "$WEIQI_GIT_ONLY_PROXY" != "1" ]]; then
   exit 2
 fi
 
+# In Git-only mode the host and container use different routes to the same
+# SSH-forwarded proxy: the host uses loopback, while the container uses the
+# Docker bridge gateway forwarding port.
+WEIQI_HOST_GIT_PROXY="${WEIQI_HOST_GIT_PROXY:-${HTTPS_PROXY:-$HTTP_PROXY}}"
+WEIQI_CONTAINER_GIT_PROXY="${WEIQI_CONTAINER_GIT_PROXY:-http://172.18.0.1:1081}"
+
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   if [[ "$MODE" == "release" ]]; then
     echo "weiqi-dev has local changes; using the current local environment definition."
@@ -94,27 +100,25 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   fi
 else
   if [[ "$WEIQI_GIT_ONLY_PROXY" == "1" ]]; then
-    WEIQI_GIT_PROXY="${HTTPS_PROXY:-$HTTP_PROXY}"
-    if [[ -z "$WEIQI_GIT_PROXY" ]]; then
-      echo "Git-only proxy mode requires HTTP_PROXY or HTTPS_PROXY to be configured." >&2
+    if [[ -z "$WEIQI_HOST_GIT_PROXY" ]]; then
+      echo "Git-only proxy mode requires WEIQI_HOST_GIT_PROXY or HTTP(S)_PROXY." >&2
       exit 1
     fi
-    git -c http.proxy="$WEIQI_GIT_PROXY" -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
+    git -c http.proxy="$WEIQI_HOST_GIT_PROXY" -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
   else
     git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
   fi
 fi
 
 if [[ "$WEIQI_GIT_ONLY_PROXY" == "1" ]]; then
-  WEIQI_GIT_PROXY="${HTTPS_PROXY:-$HTTP_PROXY}"
-  if [[ -z "$WEIQI_GIT_PROXY" ]]; then
-    echo "Git-only proxy mode requires HTTP_PROXY or HTTPS_PROXY to be configured." >&2
+  if [[ -z "$WEIQI_CONTAINER_GIT_PROXY" ]]; then
+    echo "Git-only proxy mode requires WEIQI_CONTAINER_GIT_PROXY." >&2
     exit 1
   fi
-  export WEIQI_GIT_PROXY
+  export WEIQI_GIT_PROXY="$WEIQI_CONTAINER_GIT_PROXY"
   export WEIQI_GIT_CONFIG_COUNT=3
   unset HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy ALL_PROXY all_proxy
-  echo "Git-only proxy mode: host Git uses the proxy; Docker build and container non-Git traffic connect directly."
+  echo "Git-only proxy mode: host Git uses $WEIQI_HOST_GIT_PROXY; container Git uses $WEIQI_CONTAINER_GIT_PROXY; Docker build and other container traffic connect directly."
 else
   export WEIQI_GIT_CONFIG_COUNT=2
   export WEIQI_GIT_PROXY=""
