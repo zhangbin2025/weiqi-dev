@@ -59,7 +59,7 @@ def parse(path):
     return values
 
 if target.is_symlink():
-    raise SystemExit(f"Refusing symlink for Cloudflare env file: {target}")
+    raise SystemExit("Refusing symlink for Cloudflare env file: {}".format(target))
 target.parent.mkdir(parents=True, exist_ok=True)
 original = target.read_text(encoding="utf-8") if target.exists() else (
     "# Shared Cloudflare API and R2 credentials. Keep this file outside Git.\n"
@@ -88,10 +88,10 @@ for index, line in enumerate(lines):
     if key in added:
         current = line.split("=", 1)[1].strip().strip("\"'") if "=" in line else ""
         if not current:
-            lines[index] = f"{key}={added[key]}"
+            lines[index] = "{}={}".format(key, added[key])
 for key in sorted(added):
     if key not in present:
-        lines.append(f"{key}={added[key]}")
+        lines.append("{}={}".format(key, added[key]))
 fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8") as output:
     output.write("\n".join(lines).rstrip() + "\n")
