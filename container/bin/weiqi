@@ -130,7 +130,7 @@ AGENT_TOKEN_TMP=""
 trap 'if [[ -n "${AGENT_TOKEN_TMP:-}" ]]; then rm -f -- "$AGENT_TOKEN_TMP"; fi' EXIT
 
 cmd_agent_install() {
-  local ROOT STATE_DIR CONFIG AGENT_TOKEN_TMP
+  local ROOT STATE_DIR CONFIG
   ROOT="$(cd "$CONTAINER_DIR/.." && pwd)"
   STATE_DIR="$HOME/.config/weiqi-dev"
   CONFIG="$STATE_DIR/agent.json"
