@@ -13,6 +13,7 @@ services:
         NODE_VERSION: 22.22.2
         HTTP_PROXY: ${HTTP_PROXY:-}
         HTTPS_PROXY: ${HTTPS_PROXY:-}
+        ALL_PROXY: ${ALL_PROXY:-}
         NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
     container_name: weiqi-dev
     working_dir: /workspace
@@ -23,19 +24,19 @@ services:
       HOME: /opt/weiqi-home
       HTTP_PROXY: ${HTTP_PROXY:-}
       HTTPS_PROXY: ${HTTPS_PROXY:-}
+      ALL_PROXY: ${ALL_PROXY:-}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
       http_proxy: ${HTTP_PROXY:-}
       https_proxy: ${HTTPS_PROXY:-}
+      all_proxy: ${ALL_PROXY:-}
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
       TZ: Asia/Shanghai
       GIT_TERMINAL_PROMPT: "0"
-      GIT_CONFIG_COUNT: ${WEIQI_GIT_CONFIG_COUNT:-2}
+      GIT_CONFIG_COUNT: "2"
       GIT_CONFIG_KEY_0: credential.helper
       GIT_CONFIG_VALUE_0: ""
       GIT_CONFIG_KEY_1: credential.helper
       GIT_CONFIG_VALUE_1: "store --file=/opt/weiqi-home/.git-credentials"
-      GIT_CONFIG_KEY_2: http.proxy
-      GIT_CONFIG_VALUE_2: ${WEIQI_GIT_PROXY:-}
       ANDROID_HOME: /opt/android-sdk
       ANDROID_SDK_ROOT: /opt/android-sdk
       ANDROID_NDK_VERSION: 27.1.12297006
