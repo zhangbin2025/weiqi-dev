@@ -99,7 +99,8 @@ os.chmod(target, 0o600)
 if added:
     print("Migrated shared credentials:", ", ".join(sorted(added)))
 else:
-    print("Shared Cloudflare credentials file ready; no new values migrated.")
+    print("No new credential values needed migration.")
+print("Shared credential keys:", ", ".join(sorted(merged)) if merged else "(none)")
 PY
 chmod 0600 "$WEIQI_CLOUDFLARE_ENV_FILE"
 EMPTY_FILE="$STATE_DIR/empty"
