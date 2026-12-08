@@ -11,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Asia/Shanghai \
     NODE_ENV=development \
     ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
     OPENCL_HEADERS=/opt/android-sdk/weiqi-deps/OpenCL-Headers-a98488062f50c77c3e2edaf9c4f8dca7c41781ec \
     OPENCL_STUB=/opt/android-sdk/weiqi-deps/opencl-stub/libOpenCL.so \
     JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
