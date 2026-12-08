@@ -16,6 +16,86 @@ export WEIQI_RELEASE_SIGNING_DIR
 STATE_DIR="${HOME}/.config/weiqi-dev"
 mkdir -p "$STATE_DIR"
 chmod 0700 "$STATE_DIR"
+
+# Consolidate only Cloudflare/R2 credentials from existing project env files.
+# Existing shared values win; project-specific variables are never copied.
+WEIQI_CLOUDFLARE_ENV_FILE="${WEIQI_CLOUDFLARE_ENV_FILE:-$STATE_DIR/.env}"
+export WEIQI_CLOUDFLARE_ENV_FILE
+python3 - "$WEIQI_CLOUDFLARE_ENV_FILE" "$WEIQI_WORKSPACE" <<'PY'
+import os
+import re
+import sys
+from pathlib import Path
+
+target = Path(sys.argv[1]).expanduser()
+workspace = Path(sys.argv[2])
+allowed = {
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_ACCOUNT_ID",
+}
+
+def parse(path):
+    values = {}
+    if not path.is_file():
+        return values
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key in allowed and value:
+            values[key] = value
+    return values
+
+if target.is_symlink():
+    raise SystemExit(f"Refusing symlink for Cloudflare env file: {target}")
+target.parent.mkdir(parents=True, exist_ok=True)
+original = target.read_text(encoding="utf-8") if target.exists() else (
+    "# Shared Cloudflare API and R2 credentials. Keep this file outside Git.\n"
+)
+merged = parse(target)
+sources = [
+    workspace / "weiqi-llm" / ".env",
+    workspace / "weiqi-proxy" / ".env",
+    workspace / "weiqi-bot" / ".env",
+]
+added = {}
+for source in sources:
+    for key, value in parse(source).items():
+        if not merged.get(key):
+            merged[key] = value
+            added[key] = value
+
+lines = original.splitlines()
+present = set()
+for line in lines:
+    match = re.match(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
+    if match:
+        present.add(match.group(1))
+for key in sorted(added):
+    if key not in present:
+        lines.append(f"{key}={added[key]}")
+fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as output:
+    output.write("\n".join(lines).rstrip() + "\n")
+os.chmod(target, 0o600)
+if added:
+    print("Migrated shared credentials:", ", ".join(sorted(added)))
+else:
+    print("Shared Cloudflare credentials file ready; no new values migrated.")
+PY
+chmod 0600 "$WEIQI_CLOUDFLARE_ENV_FILE"
 EMPTY_FILE="$STATE_DIR/empty"
 : > "$EMPTY_FILE"
 chmod 0600 "$EMPTY_FILE"
