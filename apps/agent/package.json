@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "ws": "8.23.1",
-    "@weiqi-dev/protocol": "0.1.0"
+    "@weiqi-dev/protocol": "0.1.0",
+    "https-proxy-agent": "7.0.6"
   },
   "devDependencies": {
     "@types/ws": "8.18.1"
