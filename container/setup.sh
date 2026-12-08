@@ -71,10 +71,20 @@ DOCKER_INFO="$(docker info 2>&1)" || {
 docker_info_value() {
   printf '%s\n' "$DOCKER_INFO" | sed -n "s/^[[:space:]]*${1}: //p" | head -n 1
 }
-# All container and Docker build traffic uses the host's SSH-forwarded
-# proxy through the Docker bridge. The host Git pull may use its own loopback
-# endpoint; that setting is deliberately not passed into the container.
-WEIQI_CONTAINER_PROXY="${WEIQI_CONTAINER_PROXY:-http://172.18.0.1:1081}"
+# Discover the gateway of this Compose project's Docker network instead
+# of assuming a fixed 172.x address. The host-side forwarder listens on that
+# gateway at port 1081; WEIQI_CONTAINER_PROXY remains an explicit override.
+WEIQI_PROJECT_NETWORK="$(docker network ls -q --filter label=com.docker.compose.project=weiqi-dev | head -n 1)"
+if [[ -n "$WEIQI_PROJECT_NETWORK" ]]; then
+  WEIQI_DOCKER_GATEWAY="$(docker network inspect "$WEIQI_PROJECT_NETWORK" --format '{{(index .IPAM.Config 0).Gateway}}')"
+else
+  WEIQI_DOCKER_GATEWAY="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+fi
+if [[ -z "$WEIQI_DOCKER_GATEWAY" || "$WEIQI_DOCKER_GATEWAY" == "<no value>" ]]; then
+  echo "Unable to discover the Docker bridge gateway." >&2
+  exit 1
+fi
+WEIQI_CONTAINER_PROXY="${WEIQI_CONTAINER_PROXY:-http://$WEIQI_DOCKER_GATEWAY:1081}"
 WEIQI_HOST_GIT_PROXY="${WEIQI_HOST_GIT_PROXY:-${HTTPS_PROXY:-${HTTP_PROXY:-http://127.0.0.1:1080}}}"
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
 HTTP_PROXY="$WEIQI_CONTAINER_PROXY"
@@ -82,6 +92,13 @@ HTTPS_PROXY="$WEIQI_CONTAINER_PROXY"
 ALL_PROXY="$WEIQI_CONTAINER_PROXY"
 export HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
 export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" all_proxy="$ALL_PROXY" no_proxy="$NO_PROXY"
+
+if ! command -v curl >/dev/null 2>&1 || ! curl -fsS --connect-timeout 5 --max-time 15 \
+  --proxy "$WEIQI_CONTAINER_PROXY" -o /dev/null https://github.com; then
+  echo "Container proxy is not reachable at $WEIQI_CONTAINER_PROXY." >&2
+  echo "Check the host TCP forwarder on the discovered Docker gateway, or set WEIQI_CONTAINER_PROXY explicitly." >&2
+  exit 1
+fi
 
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   if [[ "$MODE" == "release" ]]; then
