@@ -22,10 +22,11 @@ docker run --rm hello-world
 ```bash
 git config --global user.name "你的名字"
 git config --global user.email "你的 GitHub 邮箱"
+touch ~/.git-credentials
 chmod 600 ~/.git-credentials
 ```
 
-`~/.git-credentials` 需包含可读取私有仓库的 GitHub HTTPS 凭据；不要把 Token 写进命令历史或仓库。
+在 `~/.git-credentials` 中安全写入可读取私有仓库的 GitHub HTTPS 凭据；不要把 Token 写进命令历史或仓库。
 
 准备 Android 发布签名文件（从可信来源安全复制，不要提交 Git）：
 
@@ -41,13 +42,14 @@ chmod 600 ~/.config/weiqi-dev/release-signing/*
 ```bash
 mkdir -p ~/.config/weiqi-dev
 chmod 700 ~/.config/weiqi-dev
+touch ~/.config/weiqi-dev/.env
 # 在 ~/.config/weiqi-dev/.env 中填写所需变量
 chmod 600 ~/.config/weiqi-dev/.env
 ```
 
 变量名：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_ACCOUNT_ID`。
 
-网络要求：宿主机代理上游监听 `127.0.0.1:1080`，并启动宿主机 TCP 转发器，将 Docker bridge gateway 的 `:1081` 转发到 `127.0.0.1:1080`。当前机器使用 `~/.local/bin/weiqi-proxy-forward.py`，启动命令：
+网络要求：宿主机代理上游监听 `127.0.0.1:1080`，并启动宿主机 TCP 转发器，将 Docker bridge gateway 的 `:1081` 转发到 `127.0.0.1:1080`。转发器是宿主机网络组件，不由容器安装脚本生成；需先将脚本部署到新机器。当前机器使用 `~/.local/bin/weiqi-proxy-forward.py`，启动命令：
 
 ```bash
 mkdir -p ~/.local/state
@@ -70,7 +72,7 @@ docker exec -it weiqi-dev weiqi status
 docker exec -it weiqi-dev weiqi agent install
 ```
 
-Agent 安装会构建程序、同步 Cloudflare Worker 凭据并部署 Worker；查看连接日志：
+Agent 安装会构建程序、同步 Cloudflare Worker 凭据并部署 Worker。当前安装命令生成的 Agent 配置允许执行任意命令（`allowedCommands: ["*"]`），只应连接可信的私有环境；查看连接日志：
 
 ```bash
 docker exec -it weiqi-dev tail -n 50 /opt/weiqi-home/.config/weiqi-dev/agent.log
