@@ -39,9 +39,6 @@ services:
       GIT_CONFIG_VALUE_1: "store --file=/opt/weiqi-home/.git-credentials"
       ANDROID_HOME: /opt/android-sdk
       ANDROID_SDK_ROOT: /opt/android-sdk
-      ANDROID_NDK_VERSION: 27.1.12297006
-      OPENCL_HEADERS: /opt/android-sdk/weiqi-deps/OpenCL-Headers-a98488062f50c77c3e2edaf9c4f8dca7c41781ec
-      OPENCL_STUB: /opt/android-sdk/weiqi-deps/opencl-stub/libOpenCL.so
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       PLAYWRIGHT_BROWSERS_PATH: /opt/weiqi-home/.cache/ms-playwright
       WEIQI_RELEASE_ENV: /run/secrets/release.env
