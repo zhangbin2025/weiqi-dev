@@ -12,7 +12,7 @@ Worker 使用仓库外的 `.dev.vars` 和 `wrangler.local.jsonc`（由示例复�
 
 ## 统一开发环境
 
-WeiQi 项目统一开发容器见 [`container/README.md`](container/README.md)。宿主机安装 Docker Engine 和 Compose plugin 后，新机器可用一条命令初始化：
+WeiQi 项目统一开发容器见 [`container/README.md`](container/README.md)，新机器从零安装请按 [`container/INSTALL.md`](container/INSTALL.md) 操作。宿主机安装 Docker Engine 和 Compose plugin 并准备好凭据后，可用一条命令初始化：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap.sh | bash
