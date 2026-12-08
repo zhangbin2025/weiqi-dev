@@ -45,6 +45,20 @@ weiqi shell
 - `weiqi-photo`
 - `weiqi-llm`（Private GitHub 仓库；需要宿主机提供 GitHub 读取凭据）
 
+## 共享 Cloudflare 凭据
+
+宿主机统一使用 `~/.config/weiqi-dev/.env`（权限 `600`），不放进任何项目仓库。首次运行 `container/setup.sh` 时，会从现有 `weiqi-llm/.env`、`weiqi-proxy/.env`、`weiqi-bot/.env` 中仅迁移以下变量；共享文件里已有的值优先，不会覆盖：
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_ACCOUNT_ID`
+
+容器将该文件只读挂载到 `/run/secrets/cloudflare.env`。部署脚本只加载自己需要的变量；R2 S3 密钥不会传给只需要 Cloudflare API Token 的 Wrangler 部署进程。各项目原有 `.env` 不会自动删除，确认迁移成功后再自行清理旧副本。
+
+可通过宿主机环境变量 `WEIQI_CLOUDFLARE_ENV_FILE` 指定其他共享文件路径。
+
 ## 环境边界
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等通用工具。
