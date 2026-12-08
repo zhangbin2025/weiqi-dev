@@ -129,7 +129,7 @@ cmd_doctor() {
 cmd_agent_install() {
   local ROOT STATE_DIR CONFIG TOKEN_FILE
   ROOT="$(cd "$CONTAINER_DIR/.." && pwd)"
-  STATE_DIR="\${HOME}/.config/weiqi-dev"
+  STATE_DIR="$HOME/.config/weiqi-dev"
   CONFIG="$STATE_DIR/agent.json"
   mkdir -p "$STATE_DIR"
   chmod 0700 "$STATE_DIR"

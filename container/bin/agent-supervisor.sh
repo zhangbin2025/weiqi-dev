@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -u
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../.." && pwd)"
-STATE_DIR="\${HOME}/.config/weiqi-dev"
+ROOT="$(cd -- "$(dirname -- "$BASH_SOURCE")/../.." && pwd)"
+STATE_DIR="$HOME/.config/weiqi-dev"
 CONFIG="$STATE_DIR/agent.json"
 AGENT_ENTRY="$ROOT/apps/agent/dist/index.js"
 
