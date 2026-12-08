@@ -7,6 +7,12 @@ WEIQI_WORKSPACE="$(cd "$WEIQI_DEV_DIR/../" && pwd)"
 export WEIQI_WORKSPACE
 export WEIQI_UID="$(id -u)"
 export WEIQI_GID="${WEIQI_GID:-$(id -g "$(id -un)")}"
+WEIQI_RELEASE_SIGNING_DIR="${WEIQI_RELEASE_SIGNING_DIR:-${HOME}/.config/weiqi-dev/release-signing}"
+if [[ ! -s "$WEIQI_RELEASE_SIGNING_DIR/keystore.properties" || ! -s "$WEIQI_RELEASE_SIGNING_DIR/release.keystore" ]]; then
+  echo "Android release signing files are missing from $WEIQI_RELEASE_SIGNING_DIR." >&2
+  exit 1
+fi
+export WEIQI_RELEASE_SIGNING_DIR
 STATE_DIR="${HOME}/.config/weiqi-dev"
 mkdir -p "$STATE_DIR"
 chmod 0700 "$STATE_DIR"
