@@ -16,20 +16,20 @@ services:
         ALL_PROXY: ${ALL_PROXY:-}
         NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
     container_name: weiqi-dev
+    network_mode: host
     working_dir: /workspace
     command: ["bash", "-lc", 'install -m 0600 /run/secrets/git-credentials /opt/weiqi-home/.git-credentials && mkdir -p /opt/weiqi-home/.config/weiqi-dev && (nohup /workspace/weiqi-dev/container/bin/agent-supervisor.sh >> /opt/weiqi-home/.config/weiqi-dev/agent.log 2>&1 </dev/null &) && exec sleep infinity']
     stdin_open: true
     tty: true
     environment:
       HOME: /opt/weiqi-home
-      HTTP_PROXY: ${HTTP_PROXY:-}
-      HTTPS_PROXY: ${HTTPS_PROXY:-}
-      ALL_PROXY: ${ALL_PROXY:-}
-      WEIQI_CONTAINER_PROXY: ${WEIQI_CONTAINER_PROXY:-}
+      HTTP_PROXY: ${WEIQI_PROXY:-}
+      HTTPS_PROXY: ${WEIQI_PROXY:-}
+      ALL_PROXY: ${WEIQI_PROXY:-}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
-      http_proxy: ${HTTP_PROXY:-}
-      https_proxy: ${HTTPS_PROXY:-}
-      all_proxy: ${ALL_PROXY:-}
+      http_proxy: ${WEIQI_PROXY:-}
+      https_proxy: ${WEIQI_PROXY:-}
+      all_proxy: ${WEIQI_PROXY:-}
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
       TZ: Asia/Shanghai
       GIT_TERMINAL_PROMPT: "0"
