@@ -1,10 +1,22 @@
-# 新机器安装（极简步骤）
+# 新机器安装（统一代理入口）
 
-目标环境：Ubuntu 24.04 x86_64。所有项目源码放在宿主机 `~/weiqi-build`，由 Docker 容器统一提供开发工具链。
+目标环境：Ubuntu 24.04 x86_64。项目源码默认放在宿主机 `~/weiqi-build`。
 
-## 1. 宿主机准备
+## 1. 设置唯一代理变量（按需）
 
-安装 Docker、Compose、Buildx：
+需要代理时，在当前终端设置实际可用的 HTTP/HTTPS 代理地址：
+
+```bash
+export WEIQI_PROXY="http://代理地址:端口"
+if [[ -n "$WEIQI_PROXY" ]]; then
+  export HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" ALL_PROXY="$WEIQI_PROXY"
+  export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
+fi
+```
+
+不需要代理则跳过。只支持 HTTP/HTTPS 代理 URL，不要求固定地址或端口；不需要 Python 转发器。此设置在当前终端会话有效。
+
+## 2. 安装宿主机工具
 
 ```bash
 sudo apt update
@@ -14,7 +26,13 @@ sudo usermod -aG docker "$USER"
 newgrp docker
 docker compose version
 docker buildx version
-docker run --rm hello-world
+```
+
+若使用代理，APT 需要通过代理运行：
+
+```bash
+sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt update
+sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
 ```
 
 配置 Git 身份和 GitHub 私有仓库读取凭据（`weiqi-llm` 是私有仓库）：
@@ -28,7 +46,7 @@ chmod 600 ~/.git-credentials
 
 在 `~/.git-credentials` 中安全写入可读取私有仓库的 GitHub HTTPS 凭据；不要把 Token 写进命令历史或仓库。
 
-准备 Android 发布签名文件（从可信来源安全复制，不要提交 Git）：
+准备 Android 发布签名文件：
 
 ```bash
 mkdir -p ~/.config/weiqi-dev/release-signing
@@ -37,7 +55,7 @@ chmod 700 ~/.config/weiqi-dev/release-signing
 chmod 600 ~/.config/weiqi-dev/release-signing/*
 ```
 
-准备统一 Cloudflare/R2 凭据文件 `~/.config/weiqi-dev/.env`：
+准备 Cloudflare/R2 凭据文件：
 
 ```bash
 mkdir -p ~/.config/weiqi-dev
@@ -46,7 +64,7 @@ touch ~/.config/weiqi-dev/.env
 chmod 600 ~/.config/weiqi-dev/.env
 ```
 
-文件中只需配置以下三个变量：
+文件只配置以下三个变量：
 
 ```dotenv
 CLOUDFLARE_API_TOKEN=...
@@ -54,17 +72,23 @@ R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
 ```
 
-代理不是安装前置条件；安装过程使用机器当前可用的网络配置，不要求固定代理地址、端口或额外转发脚本。
+代理变量不写入该凭据文件。
 
-## 2. 一条命令安装容器和项目
+## 3. 一条命令安装容器和项目
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap.sh | bash
 ```
 
-默认创建 `~/weiqi-build`，克隆项目仓库、构建并启动 `weiqi-dev` 容器，初始化项目并执行环境检查。需要自定义工作区时，先设置 `WEIQI_WORKSPACE`。
+脚本会先配置 Docker daemon 代理并验证 `hello-world` 镜像拉取，再克隆仓库、构建启动容器、初始化项目和检查环境。默认工作区为 `~/weiqi-build`，可预先设置 `WEIQI_WORKSPACE` 自定义。
 
-## 3. 验证和启动 MCP Agent
+代理自动用于宿主机 Git/curl、Docker daemon 镜像拉取、Docker build 和容器运行时。容器采用 host 网络，直接复用宿主机网络与本机代理，不需要网关探测、转发脚本或额外后台服务。
+
+**网络隔离说明：** host 网络意味着开发容器与宿主机共享网络命名空间，不再具有独立 bridge 网络隔离。仅建议在可信的个人开发机上使用。
+
+项目只管理自己的 Docker systemd drop-in，不覆盖其他 Docker 配置。之后取消 `WEIQI_PROXY` 并再次运行安装脚本，会移除该项目创建的 Docker 代理配置。
+
+## 4. 验证和启动 MCP Agent
 
 ```bash
 docker exec -it weiqi-dev weiqi doctor
@@ -72,7 +96,7 @@ docker exec -it weiqi-dev weiqi status
 docker exec -it weiqi-dev weiqi agent install
 ```
 
-Agent 安装会构建程序、同步 Cloudflare Worker 凭据并部署 Worker。当前安装命令生成的 Agent 配置允许执行任意命令（`allowedCommands: ["*"]`），只应连接可信的私有环境；查看连接日志：
+Agent 安装会构建程序、同步 Cloudflare Worker 凭据并部署 Worker。当前 Agent 配置允许执行任意命令（`allowedCommands: ["*"]`），只应连接可信的私有环境。查看日志：
 
 ```bash
 docker exec -it weiqi-dev tail -n 50 /opt/weiqi-home/.config/weiqi-dev/agent.log
@@ -84,9 +108,11 @@ docker exec -it weiqi-dev tail -n 50 /opt/weiqi-home/.config/weiqi-dev/agent.log
 docker exec -it weiqi-dev weiqi shell
 ```
 
-各项目的依赖安装、测试、构建和发布，进入对应目录后按该项目自己的 README 执行。
+各项目依赖安装、测试、构建和发布，按对应项目自己的 README 执行。
 
-## 4. 后续更新
+## 5. 后续更新
+
+新终端会话需要代理时，重新设置 `WEIQI_PROXY` 并导出标准代理变量，再执行：
 
 ```bash
 cd ~/weiqi-build/weiqi-dev
