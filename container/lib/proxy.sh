@@ -35,7 +35,7 @@ def quote(value):
     return value.replace("%", "%%").replace("\\", "\\\\").replace('"', '\\"')
 
 with open(sys.argv[1], "w", encoding="utf-8") as output:
-    output.write("[Service]\\n")
+    output.write("[Service]\n")
     for key, value in (
         ("HTTP_PROXY", proxy),
         ("HTTPS_PROXY", proxy),
