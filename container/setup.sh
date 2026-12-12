@@ -2,6 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/proxy.sh"
+weiqi_proxy_init
 WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEIQI_WORKSPACE="$(cd "$WEIQI_DEV_DIR/../" && pwd)"
 export WEIQI_WORKSPACE
@@ -131,34 +133,9 @@ DOCKER_INFO="$(docker info 2>&1)" || {
   printf '%s\n' "$DOCKER_INFO" >&2
   exit 1
 }
-# Discover the gateway of this Compose project's Docker network instead
-# of assuming a fixed 172.x address. The host-side forwarder listens on that
-# gateway at port 1081; WEIQI_CONTAINER_PROXY remains an explicit override.
-WEIQI_PROJECT_NETWORK="$(docker network ls -q --filter label=com.docker.compose.project=weiqi-dev | head -n 1)"
-if [[ -n "$WEIQI_PROJECT_NETWORK" ]]; then
-  WEIQI_DOCKER_GATEWAY="$(docker network inspect "$WEIQI_PROJECT_NETWORK" --format '{{(index .IPAM.Config 0).Gateway}}')"
-else
-  WEIQI_DOCKER_GATEWAY="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
-fi
-if [[ -z "$WEIQI_DOCKER_GATEWAY" || "$WEIQI_DOCKER_GATEWAY" == "<no value>" ]]; then
-  echo "Unable to discover the Docker bridge gateway." >&2
-  exit 1
-fi
-WEIQI_CONTAINER_PROXY="${WEIQI_CONTAINER_PROXY:-http://$WEIQI_DOCKER_GATEWAY:1081}"
-export WEIQI_CONTAINER_PROXY
-WEIQI_HOST_GIT_PROXY="${WEIQI_HOST_GIT_PROXY:-${HTTPS_PROXY:-${HTTP_PROXY:-http://127.0.0.1:1080}}}"
-NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
-HTTP_PROXY="$WEIQI_CONTAINER_PROXY"
-HTTPS_PROXY="$WEIQI_CONTAINER_PROXY"
-ALL_PROXY="$WEIQI_CONTAINER_PROXY"
-export HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
-export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" all_proxy="$ALL_PROXY" no_proxy="$NO_PROXY"
-
-if ! command -v curl >/dev/null 2>&1 || ! curl -fsS --connect-timeout 5 --max-time 15 \
-  --proxy "$WEIQI_CONTAINER_PROXY" -o /dev/null https://github.com; then
-  echo "Container proxy is not reachable at $WEIQI_CONTAINER_PROXY." >&2
-  echo "Check the host TCP forwarder on the discovered Docker gateway, or set WEIQI_CONTAINER_PROXY explicitly." >&2
-  exit 1
+weiqi_configure_docker_proxy
+if [[ -n "${WEIQI_PROXY:-}" ]] && ! curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com; then
+  echo "Host proxy cannot reach https://github.com; check WEIQI_PROXY." >&2; exit 1
 fi
 
 if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
@@ -166,14 +143,10 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
   echo "Commit or intentionally keep the changes, then run setup again." >&2
   exit 1
 fi
-if [[ -n "$WEIQI_HOST_GIT_PROXY" ]]; then
-  git -c http.proxy="$WEIQI_HOST_GIT_PROXY" -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
-else
-  git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
-fi
+git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
 
 export WEIQI_GIT_CONFIG_COUNT=2
-echo "Container and Docker build network traffic uses $WEIQI_CONTAINER_PROXY (NO_PROXY=$NO_PROXY)."
+if [[ -n "${WEIQI_PROXY:-}" ]]; then echo "Using WEIQI_PROXY for host, Docker build, and container traffic."; else echo "No WEIQI_PROXY set; using direct network access."; fi
 
 COMPOSE=(docker compose --project-name weiqi-dev --project-directory "$SCRIPT_DIR" -f "$SCRIPT_DIR/compose.yaml")
 
