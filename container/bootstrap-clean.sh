@@ -10,7 +10,8 @@ if [[ -n "${WEIQI_PROXY:-}" ]]; then
   esac
   export HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" ALL_PROXY="$WEIQI_PROXY"
   export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
-  export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}" no_proxy="$NO_PROXY"
+  NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
+  export NO_PROXY no_proxy="$NO_PROXY"
 fi
 
 command -v docker >/dev/null 2>&1 || {
