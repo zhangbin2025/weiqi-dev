@@ -129,7 +129,7 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 COMPOSE_VERSION="$(docker compose version --short | sed 's/^v//')"
-if [[ "$(printf '%s\\n' "2.27.1" "$COMPOSE_VERSION" | sort -V | head -n 1)" != "2.27.1" ]]; then
+if [[ "$(printf '%s\n' "2.27.1" "$COMPOSE_VERSION" | sort -V | head -n 1)" != "2.27.1" ]]; then
   echo "Docker Compose 2.27.1 or later is required (found $COMPOSE_VERSION)." >&2
   exit 1
 fi
