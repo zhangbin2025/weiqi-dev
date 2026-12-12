@@ -89,7 +89,7 @@ R2_SECRET_ACCESS_KEY=...
 
 ```bash
 set -o pipefail
-curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap-clean.sh | bash
 ```
 
 脚本会先配置 Docker daemon 代理并验证 `hello-world` 镜像拉取，再克隆仓库、构建启动容器、初始化项目和检查环境。默认工作区为 `~/weiqi-build`，可预先设置 `WEIQI_WORKSPACE` 自定义。
