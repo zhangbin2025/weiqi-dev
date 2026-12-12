@@ -29,7 +29,7 @@ fi
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"
 newgrp docker
-docker compose version
+docker compose version  # 需为 2.27.1 或更新版本
 docker buildx version
 ```
 
@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/contain
 
 脚本会先配置 Docker daemon 代理并验证 `hello-world` 镜像拉取，再克隆仓库、构建启动容器、初始化项目和检查环境。默认工作区为 `~/weiqi-build`，可预先设置 `WEIQI_WORKSPACE` 自定义。
 
-代理自动用于宿主机 Git/curl、Docker daemon 镜像拉取、Docker build 和容器运行时。容器采用 host 网络，直接复用宿主机网络与本机代理，不需要网关探测、转发脚本或额外后台服务。
+代理自动用于宿主机 Git/curl、Docker daemon 镜像拉取、Docker build 和容器运行时。容器采用 host 网络，直接复用宿主机网络与本机代理，不需要网关探测、转发脚本或额外后台服务。镜像构建也需要 BuildKit 的 host 网络授权，因此要求 Docker Compose 2.27.1 或更新版本；安装后由 setup 脚本检查版本。
 
 **网络隔离说明：** host 网络意味着开发容器与宿主机共享网络命名空间，不再具有独立 bridge 网络隔离。仅建议在可信的个人开发机上使用。
 
