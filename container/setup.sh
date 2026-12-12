@@ -128,12 +128,12 @@ if ! docker compose version >/dev/null 2>&1; then
   echo 'Docker Compose plugin is missing. Install docker-compose-plugin first.' >&2
   exit 1
 fi
+weiqi_configure_docker_proxy
 DOCKER_INFO="$(docker info 2>&1)" || {
   echo 'Docker Engine is installed but its daemon is unavailable or the current user lacks permission.' >&2
   printf '%s\n' "$DOCKER_INFO" >&2
   exit 1
 }
-weiqi_configure_docker_proxy
 if [[ -n "${WEIQI_PROXY:-}" ]] && ! curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com; then
   echo "Host proxy cannot reach https://github.com; check WEIQI_PROXY." >&2; exit 1
 fi
