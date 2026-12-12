@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+weiqi_proxy_init() {
+  if [[ -n "${WEIQI_PROXY:-}" ]]; then
+    case "$WEIQI_PROXY" in http://*|https://*) ;; *) echo "WEIQI_PROXY must be an http:// or https:// URL." >&2; return 1 ;; esac
+    export HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" ALL_PROXY="$WEIQI_PROXY"
+    export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
+    export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}" no_proxy="$NO_PROXY"
+  fi
+}
+weiqi_configure_docker_proxy() {
+  local dropin="/etc/systemd/system/docker.service.d/99-weiqi-dev-proxy.conf" tmp attempt
+  if [[ -n "${WEIQI_PROXY:-}" ]]; then
+    tmp="$(mktemp)"; chmod 600 "$tmp"
+    python3 - "$tmp" <<'PY'
+import os, sys
+p=os.environ["WEIQI_PROXY"]; n=os.environ.get("NO_PROXY","localhost,127.0.0.1")
+q=lambda s:s.replace("%","%%").replace("\\","\\\\").replace('"','\\"')
+with open(sys.argv[1],"w") as f:
+ for k,v in (("HTTP_PROXY",p),("HTTPS_PROXY",p),("ALL_PROXY",p),("NO_PROXY",n),("http_proxy",p),("https_proxy",p),("all_proxy",p),("no_proxy",n)):
+  f.write('Environment="'+k+"="+q(v)+'"\\n')
+PY
+    if ! sudo cmp -s "$tmp" "$dropin" 2>/dev/null; then
+      sudo install -d -m 0755 /etc/systemd/system/docker.service.d
+      sudo install -m 0600 "$tmp" "$dropin"
+      sudo systemctl daemon-reload
+      sudo systemctl restart docker
+      echo "Docker daemon proxy configured."
+    fi
+    rm -f "$tmp"
+  elif sudo test -f "$dropin"; then
+    sudo rm -f "$dropin"; sudo systemctl daemon-reload; sudo systemctl restart docker
+    echo "Removed weiqi-dev managed Docker proxy configuration."
+  fi
+  for attempt in {1..30}; do docker info >/dev/null 2>&1 && return 0; sleep 1; done
+  echo "Docker daemon did not become ready." >&2; return 1
+}
