@@ -19,20 +19,18 @@ fi
 ## 2. 安装宿主机工具
 
 ```bash
-sudo apt update
-sudo apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
+if [[ -n "${WEIQI_PROXY:-}" ]]; then
+  sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt update
+  sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
+else
+  sudo apt update
+  sudo apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
+fi
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"
 newgrp docker
 docker compose version
 docker buildx version
-```
-
-若使用代理，APT 需要通过代理运行：
-
-```bash
-sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt update
-sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
 ```
 
 配置 Git 身份和 GitHub 私有仓库读取凭据（`weiqi-llm` 是私有仓库）：
