@@ -18,7 +18,7 @@ p=os.environ["WEIQI_PROXY"]; n=os.environ.get("NO_PROXY","localhost,127.0.0.1")
 q=lambda s:s.replace("%","%%").replace("\\","\\\\").replace('"','\\"')
 with open(sys.argv[1],"w") as f:
  for k,v in (("HTTP_PROXY",p),("HTTPS_PROXY",p),("ALL_PROXY",p),("NO_PROXY",n),("http_proxy",p),("https_proxy",p),("all_proxy",p),("no_proxy",n)):
-  f.write('Environment="'+k+"="+q(v)+'"\\n')
+  f.write('Environment="'+k+"="+q(v)+'\n')
 PY
     if ! sudo cmp -s "$tmp" "$dropin" 2>/dev/null; then
       sudo install -d -m 0755 /etc/systemd/system/docker.service.d
