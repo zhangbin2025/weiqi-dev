@@ -35,7 +35,7 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
         ("NO_PROXY", no_proxy), ("http_proxy", proxy), ("https_proxy", proxy),
         ("all_proxy", proxy), ("no_proxy", no_proxy),
     ):
-        f.write('Environment="' + key + "=" + quote(value) + '"\\n')
+        f.write('Environment="' + key + "=" + quote(value) + '"\n')
 PY
   if ! sudo cmp -s "$tmp" "$dropin" 2>/dev/null; then
     sudo install -d -m 0755 /etc/systemd/system/docker.service.d
