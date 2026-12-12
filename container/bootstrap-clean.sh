@@ -31,6 +31,7 @@ no_proxy = os.environ.get("NO_PROXY", "localhost,127.0.0.1")
 def quote(value):
     return value.replace("%", "%%").replace("\\", "\\\\").replace('"', '\\"')
 with open(sys.argv[1], "w", encoding="utf-8") as f:
+    f.write("[Service]\\n")
     for key, value in (
         ("HTTP_PROXY", proxy), ("HTTPS_PROXY", proxy), ("ALL_PROXY", proxy),
         ("NO_PROXY", no_proxy), ("http_proxy", proxy), ("https_proxy", proxy),
