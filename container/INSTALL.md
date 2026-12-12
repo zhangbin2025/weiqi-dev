@@ -18,20 +18,33 @@ fi
 
 ## 2. 安装宿主机工具
 
+使用 Docker 官方 Ubuntu 软件源，确保 Docker Compose 与 Buildx 版本满足构建所需功能：
+
 ```bash
-if [[ -n "${WEIQI_PROXY:-}" ]]; then
-  sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt update
-  sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
-else
-  sudo apt update
-  sudo apt install -y git curl ca-certificates docker.io docker-compose-v2 docker-buildx
-fi
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /tmp/docker.asc
+sudo install -m 0644 /tmp/docker.asc /etc/apt/keyrings/docker.asc
+rm -f /tmp/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"
 newgrp docker
 docker compose version  # 需为 2.27.1 或更新版本
 docker buildx version
 ```
+
+如果设置了 `WEIQI_PROXY`，APT 子命令需要通过它访问软件源。请将上面两处 `apt-get` 命令替换为以下形式（其余步骤不变）：
+
+```bash
+sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt-get update
+sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt-get install -y ca-certificates curl git
+```
+
+添加 Docker 软件源之后，再对其执行的两条 `apt-get update/install` 命令也使用相同的 `sudo env ...` 前缀。
 
 配置 Git 身份和 GitHub 私有仓库读取凭据（`weiqi-llm` 是私有仓库）：
 
@@ -75,6 +88,7 @@ R2_SECRET_ACCESS_KEY=...
 ## 3. 一条命令安装容器和项目
 
 ```bash
+set -o pipefail
 curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap.sh | bash
 ```
 
