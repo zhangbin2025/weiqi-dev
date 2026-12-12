@@ -1,11 +1,69 @@
 #!/usr/bin/env bash
 set -euo pipefail
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/lib/proxy.sh"
-weiqi_proxy_init
-command -v docker >/dev/null 2>&1 || { echo "Install Docker Engine and Compose first (see container/INSTALL.md)." >&2; exit 1; }
-weiqi_configure_docker_proxy
+
+# This script is normally piped directly into bash, so it must not depend on
+# BASH_SOURCE paths or files from the repository before cloning it.
+if [[ -n "${WEIQI_PROXY:-}" ]]; then
+  case "$WEIQI_PROXY" in
+    http://*|https://*) ;;
+    *) echo "WEIQI_PROXY must be an http:// or https:// URL." >&2; exit 1 ;;
+  esac
+  export HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" ALL_PROXY="$WEIQI_PROXY"
+  export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
+  export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}" no_proxy="$NO_PROXY"
+fi
+
+command -v docker >/dev/null 2>&1 || {
+  echo "Install Docker Engine and Compose first (see container/INSTALL.md)." >&2
+  exit 1
+}
+
+# Configure only the Docker proxy drop-in owned by weiqi-dev.
+dropin="/etc/systemd/system/docker.service.d/99-weiqi-dev-proxy.conf"
+if [[ -n "${WEIQI_PROXY:-}" ]]; then
+  tmp="$(mktemp)"
+  chmod 600 "$tmp"
+  python3 - "$tmp" <<'PY'
+import os, sys
+proxy = os.environ["WEIQI_PROXY"]
+no_proxy = os.environ.get("NO_PROXY", "localhost,127.0.0.1")
+def quote(value):
+    return value.replace("%", "%%").replace("\\", "\\\\").replace('"', '\\"')
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    for key, value in (
+        ("HTTP_PROXY", proxy), ("HTTPS_PROXY", proxy), ("ALL_PROXY", proxy),
+        ("NO_PROXY", no_proxy), ("http_proxy", proxy), ("https_proxy", proxy),
+        ("all_proxy", proxy), ("no_proxy", no_proxy),
+    ):
+        f.write('Environment="' + key + "=" + quote(value) + '"\\n')
+PY
+  if ! sudo cmp -s "$tmp" "$dropin" 2>/dev/null; then
+    sudo install -d -m 0755 /etc/systemd/system/docker.service.d
+    sudo install -m 0600 "$tmp" "$dropin"
+    sudo systemctl daemon-reload
+    sudo systemctl restart docker
+    echo "Docker daemon proxy configured."
+  fi
+  rm -f "$tmp"
+elif sudo test -f "$dropin"; then
+  sudo rm -f "$dropin"
+  sudo systemctl daemon-reload
+  sudo systemctl restart docker
+  echo "Removed weiqi-dev managed Docker proxy configuration."
+fi
+
+for attempt in {1..30}; do
+  if docker info >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+docker info >/dev/null 2>&1 || {
+  echo "Docker daemon did not become ready." >&2
+  exit 1
+}
+
+# Check registry access before downloading project sources.
 docker run --rm hello-world
+
 WORKSPACE="${WEIQI_WORKSPACE:-$HOME/weiqi-build}"
 mkdir -p "$WORKSPACE"
 if [[ ! -d "$WORKSPACE/weiqi-dev/.git" ]]; then
