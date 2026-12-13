@@ -15,9 +15,7 @@ weiqi_proxy_init() {
     NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
     export NO_PROXY no_proxy="$NO_PROXY"
 
-    # Translate the configured proxy URL into JVM system properties.
-    # Compose passes this value into the container so every Java process,
-    # including Gradle Wrapper, uses the same WEIQI_PROXY endpoint.
+    # WEIQI_PROXY is the only proxy source. Do not inherit stale JVM options.
     local java_proxy_options
     java_proxy_options="$(python3 - "$WEIQI_PROXY" "$NO_PROXY" <<'PY'
 from urllib.parse import urlsplit
@@ -42,7 +40,11 @@ if no_proxy:
 print(" ".join(options))
 PY
 )"
-    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$java_proxy_options"
+    export JAVA_TOOL_OPTIONS="$java_proxy_options"
+  else
+    # No WEIQI_PROXY means direct networking: discard inherited proxy state.
+    unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+    unset JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
   fi
 }
 
