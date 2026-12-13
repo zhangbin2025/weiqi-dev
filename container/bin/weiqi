@@ -125,7 +125,7 @@ cmd_doctor() {
   local sdk_root="${ANDROID_HOME:-/opt/android-sdk}"
   local ndk_version="${ANDROID_NDK_VERSION:-27.1.12297006}"
   local required
-  for required in "$sdk_root/cmdline-tools/latest/bin/sdkmanager" "$sdk_root/platform-tools/adb" "$sdk_root/platforms/android-36/android.jar" "$sdk_root/build-tools/35.0.0/aapt" "$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; do
+  for required in "$sdk_root/cmdline-tools/latest/bin/sdkmanager" "$sdk_root/platform-tools/adb" "$sdk_root/platforms/android-36/android.jar" "$sdk_root/build-tools/35.0.0/aapt" "$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"; do
     if [[ ! -e "$required" ]]; then
       echo "Android SDK component missing: $required" >&2
       return 1
