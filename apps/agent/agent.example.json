@@ -1,5 +1,5 @@
 {
-  "workerUrl": "wss://YOUR-WORKER.workers.dev/agent/connect",
+  "workerUrl": "wss://dev.weiqi.lol/agent/connect",
   "deviceId": "example-device",
   "token": "REPLACE_WITH_A_RANDOM_AGENT_TOKEN_OF_AT_LEAST_32_CHARACTERS",
   "workspaces": [
