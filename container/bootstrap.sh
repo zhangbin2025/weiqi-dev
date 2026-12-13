@@ -5,8 +5,8 @@ set -euo pipefail
 # BASH_SOURCE paths or files from the repository before cloning it.
 if [[ -n "${WEIQI_PROXY:-}" ]]; then
   case "$WEIQI_PROXY" in
-    http://*|https://*) ;;
-    *) echo "WEIQI_PROXY must be an http:// or https:// URL." >&2; exit 1 ;;
+    http://*) ;;
+    *) echo "WEIQI_PROXY must be an unauthenticated http:// proxy URL." >&2; exit 1 ;;
   esac
   export HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" ALL_PROXY="$WEIQI_PROXY"
   export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
