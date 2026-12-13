@@ -116,6 +116,16 @@ cmd_doctor() {
   python3 --version
   git --version
   java -version 2>&1 | head -1
+  local sdk_root="${ANDROID_HOME:-/opt/android-sdk}"
+  local ndk_version="${ANDROID_NDK_VERSION:-27.1.12297006}"
+  local required
+  for required in "$sdk_root/cmdline-tools/latest/bin/sdkmanager" "$sdk_root/platform-tools/adb" "$sdk_root/platforms/android-36/android.jar" "$sdk_root/build-tools/35.0.0/aapt" "$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; do
+    if [[ ! -e "$required" ]]; then
+      echo "Android SDK component missing: $required" >&2
+      return 1
+    fi
+  done
+  echo "Android SDK: ready ($sdk_root)"
   printf 'Workspace: %s\n' "$WORKSPACE"
   [[ -d "$WORKSPACE" ]] || { echo 'Workspace directory is missing' >&2; return 1; }
   if git config --global --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
