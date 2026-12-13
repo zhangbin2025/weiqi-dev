@@ -14,10 +14,12 @@ if [[ -n "${WEIQI_PROXY:-}" ]]; then
   export NO_PROXY no_proxy="$NO_PROXY"
 fi
 
-command -v docker >/dev/null 2>&1 || {
-  echo "Install Docker Engine and Compose first (see container/INSTALL.md)." >&2
-  exit 1
-}
+for tool in docker python3 sudo git; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    echo "Required host tool missing: $tool (see container/INSTALL.md)." >&2
+    exit 1
+  }
+done
 
 # Configure only the Docker proxy drop-in owned by weiqi-dev.
 dropin="/etc/systemd/system/docker.service.d/99-weiqi-dev-proxy.conf"
