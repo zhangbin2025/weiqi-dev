@@ -5,7 +5,6 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 for tool in python3 git curl sudo; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required host tool missing: $tool" >&2; exit 1; }
 done
-BASE_JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-}"
 source "$SCRIPT_DIR/lib/proxy.sh"
 weiqi_proxy_init
 WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -162,7 +161,6 @@ git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DI
 # Re-exec once from the just-updated checkout so this run uses the latest setup logic.
 if [[ "${WEIQI_SETUP_REEXEC:-}" != "1" ]]; then
   export WEIQI_SETUP_REEXEC=1
-  export JAVA_TOOL_OPTIONS="$BASE_JAVA_TOOL_OPTIONS"
   exec bash "$SCRIPT_DIR/setup.sh"
 fi
 
