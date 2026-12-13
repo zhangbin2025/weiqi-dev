@@ -135,6 +135,12 @@ cmd_doctor() {
   [[ -x "$sdk_root/platform-tools/adb" ]] || { echo "adb is not executable" >&2; return 1; }
   [[ -x "$sdk_root/build-tools/35.0.0/apksigner" ]] || { echo "apksigner is missing or not executable" >&2; return 1; }
   echo "Android SDK/NDK: ready ($sdk_root)"
+  local artifact
+  for artifact in "$WORKSPACE/weiqi-worker/dist/assets/worker.js" "$WORKSPACE/weiqi-bot/dist-web/index.html" "$WORKSPACE/weiqi-bot/dist/weiqi-bot" "$WORKSPACE/weiqi-bot/clients/app/android/app/build/outputs/apk/release/app-release.apk"; do
+    [[ -s "$artifact" ]] || { echo "Verified build artifact missing: $artifact" >&2; return 1; }
+  done
+  find "$WORKSPACE/weiqi-bot/clients/desktop/dist-builder" -maxdepth 1 -type f -name "WeiqiBot-*-win.zip" -size +0c -print -quit | grep -q . || { echo "Verified Windows ZIP artifact is missing." >&2; return 1; }
+  echo "Build artifacts: Worker, Web, CLI, Windows x64 ZIP and signed Android Release APK are present."
   printf 'Workspace: %s\n' "$WORKSPACE"
   [[ -d "$WORKSPACE" ]] || { echo 'Workspace directory is missing' >&2; return 1; }
   local name url dir
