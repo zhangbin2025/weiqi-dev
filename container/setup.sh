@@ -148,8 +148,6 @@ DOCKER_INFO="$(docker info 2>&1)" || {
   printf '%s\n' "$DOCKER_INFO" >&2
   exit 1
 }
-echo "Checking Docker registry access through the daemon proxy..."
-docker pull ubuntu:24.04 >/dev/null
 if [[ -n "${WEIQI_PROXY:-}" ]] && ! curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com; then
   echo "Host proxy cannot reach https://github.com; check WEIQI_PROXY." >&2; exit 1
 fi
@@ -167,6 +165,9 @@ if [[ "${WEIQI_SETUP_REEXEC:-}" != "1" ]]; then
   export JAVA_TOOL_OPTIONS="$BASE_JAVA_TOOL_OPTIONS"
   exec bash "$SCRIPT_DIR/setup.sh"
 fi
+
+echo "Checking Docker registry access through the daemon proxy..."
+docker pull ubuntu:24.04 >/dev/null
 
 export WEIQI_GIT_CONFIG_COUNT=2
 if [[ -n "${WEIQI_PROXY:-}" ]]; then echo "Using WEIQI_PROXY for host, Docker build, and container traffic."; else echo "No WEIQI_PROXY set; using direct network access."; fi
