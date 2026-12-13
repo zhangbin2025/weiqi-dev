@@ -34,10 +34,10 @@ fi
 [[ -x "$SDKMANAGER" ]] || { echo "[android-sdk] sdkmanager installation failed: $SDKMANAGER" >&2; exit 1; }
 
 echo "[android-sdk] Accepting Android SDK licenses..."
-set +o pipefail
+set +e
 yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
 license_status=${PIPESTATUS[1]}
-set -o pipefail
+set -e
 if [[ "$license_status" -ne 0 ]]; then echo "[android-sdk] Failed to accept SDK licenses." >&2; exit "$license_status"; fi
 
 echo "[android-sdk] Installing required Android SDK packages..."
