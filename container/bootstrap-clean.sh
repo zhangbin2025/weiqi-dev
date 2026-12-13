@@ -12,6 +12,10 @@ if [[ -n "${WEIQI_PROXY:-}" ]]; then
   export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
   NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
   export NO_PROXY no_proxy="$NO_PROXY"
+else
+  # Do not let proxy variables inherited from the host affect a direct run.
+  unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+  unset JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
 fi
 
 for tool in docker python3 sudo git; do
