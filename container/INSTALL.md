@@ -108,12 +108,12 @@ curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/contain
 docker exec -it weiqi-dev weiqi doctor
 docker exec -it weiqi-dev weiqi status
 docker exec -it weiqi-dev weiqi agent install
+```
 
 容器日常重启请使用 Docker 容器命令，不要直接运行 `docker compose restart`（Compose 会重新解析安装时的必填路径变量）：
 
 ```bash
 docker restart weiqi-dev
-```
 ```
 
 Agent 安装会构建程序、同步 Cloudflare Worker 凭据并部署 Worker。当前 Agent 配置允许执行任意命令（`allowedCommands: ["*"]`），只应连接可信的私有环境。查看日志：
