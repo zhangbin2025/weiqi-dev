@@ -15,7 +15,7 @@ if [[ -n "${WEIQI_PROXY:-}" ]]; then
 else
   # Do not let proxy variables inherited from the host affect a direct run.
   unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
-  unset JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
+  unset NO_PROXY no_proxy JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
 fi
 
 for tool in docker python3 sudo git; do
@@ -68,9 +68,6 @@ docker info >/dev/null 2>&1 || {
   echo "Docker daemon did not become ready." >&2
   exit 1
 }
-
-# Check registry access before downloading project sources.
-docker run --rm hello-world
 
 WORKSPACE="${WEIQI_WORKSPACE:-$HOME/weiqi-build}"
 mkdir -p "$WORKSPACE"
