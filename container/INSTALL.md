@@ -4,7 +4,7 @@
 
 ## 1. 设置唯一代理变量（按需）
 
-需要代理时，在当前终端设置实际可用的 HTTP/HTTPS 代理地址：
+需要代理时，在当前终端设置实际可用的 HTTP 代理入口（HTTPS 请求通过 CONNECT 隧道）：
 
 ```bash
 export WEIQI_PROXY="http://代理地址:端口"
