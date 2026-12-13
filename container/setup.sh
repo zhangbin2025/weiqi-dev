@@ -198,8 +198,16 @@ mkdir -m 0700 "$BUILD_CA_DIR"
 trap 'rm -rf -- "$BUILD_CA_DIR"' EXIT
 install -m 0644 "$HOST_CA_BUNDLE" "$BUILD_CA_DIR/ca-certificates.crt"
 
-"${COMPOSE[@]}" build --pull=false dev
-"${COMPOSE[@]}" up -d dev
+# Proxy settings are runtime configuration, not image-build inputs.
+# Reuse the toolchain image unless it is missing or an explicit rebuild is requested.
+if [[ "${WEIQI_REBUILD_IMAGE:-0}" == "1" ]] || ! docker image inspect weiqi-dev:local >/dev/null 2>&1; then
+  echo "Building weiqi-dev image..."
+  "${COMPOSE[@]}" build --pull=false dev
+else
+  echo "Reusing existing weiqi-dev:local image; skipping image build."
+fi
+# Compose applies changed runtime environment (including WEIQI_PROXY) without building.
+"${COMPOSE[@]}" up -d --no-build dev
 
 # Bootstrap Android SDK after the named SDK volume is mounted.
 "${COMPOSE[@]}" exec -T dev bash /workspace/weiqi-dev/container/lib/android-sdk.sh
