@@ -126,11 +126,10 @@ docker exec -it weiqi-dev weiqi shell
 
 ## 5. 后续更新
 
-新终端会话需要代理时，重新设置 `WEIQI_PROXY` 并导出标准代理变量，再执行：
+新终端会话需要代理时，只需重新设置 `WEIQI_PROXY`；setup 会自动更新环境仓库和所有项目，再执行：
 
 ```bash
 cd ~/weiqi-build/weiqi-dev
-git pull --ff-only
 bash container/setup.sh
 ```
 
