@@ -33,6 +33,10 @@ echo "[verify] Validating weiqi-dev Agent Worker bundle without deploying"
 echo "[verify] Installing and building weiqi-worker"
 (cd "$WORKER_ROOT" && npm ci --no-audit --no-fund && npm run build)
 
+echo "[verify] Validating weiqi-photo model and Python training source syntax"
+[[ -s "$WORKSPACE/weiqi-photo/training/out-cnn/cnn.onnx" ]] || { echo "[verify] Committed ONNX model is missing." >&2; exit 1; }
+python3 -m compileall -q "$WORKSPACE/weiqi-photo/training"
+
 echo "[verify] Validating static extension assets"
 (cd "$ASSETS_ROOT" && node scripts/validate.mjs)
 
