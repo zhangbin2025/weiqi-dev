@@ -4,6 +4,11 @@ ARG TARGETARCH
 ARG DEV_UID=1000
 ARG DEV_GID=1000
 ARG NODE_VERSION=22.22.2
+ARG http_proxy
+ARG https_proxy
+ARG no_proxy
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -20,21 +25,25 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 COPY container/.build-bootstrap/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
-RUN sed -i \
+RUN set -eux; \
+    apt_proxy_args=(); \
+    if [[ -n "${http_proxy:-}" ]]; then apt_proxy_args+=(-o "Acquire::http::Proxy=${http_proxy}"); fi; \
+    if [[ -n "${https_proxy:-}" ]]; then apt_proxy_args+=(-o "Acquire::https::Proxy=${https_proxy}"); fi; \
+    sed -i \
       -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
       -e 's|http://security.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
-      /etc/apt/sources.list.d/ubuntu.sources \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
+      /etc/apt/sources.list.d/ubuntu.sources; \
+    apt-get "${apt_proxy_args[@]}" update; \
+    apt-get "${apt_proxy_args[@]}" install -y --no-install-recommends \
       bash ca-certificates curl git openssh-client jq \
       python3 python3-dev python3-venv python3-pip \
       build-essential cmake pkg-config \
       unzip zip xz-utils file procps lsof iproute2 \
-      openjdk-17-jdk-headless tini \
-    && if [ "${TARGETARCH:-amd64}" = "amd64" ]; then \
-         apt-get install -y --no-install-recommends wine wine64; \
-       fi \
-    && rm -rf /var/lib/apt/lists/*
+      openjdk-17-jdk-headless tini; \
+    if [[ "${TARGETARCH:-amd64}" = "amd64" ]]; then \
+      apt-get "${apt_proxy_args[@]}" install -y --no-install-recommends wine wine64; \
+    fi; \
+    rm -rf /var/lib/apt/lists/*
 
 # Install rclone separately so changes here do not invalidate the base APT layer.
 RUN curl -fsSL https://rclone.org/install.sh | bash
