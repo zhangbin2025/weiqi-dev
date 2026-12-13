@@ -25,7 +25,7 @@ weiqi update
 weiqi shell
 ```
 
-`container/setup.sh` 会自动安装 `weiqi-dev` 与 `weiqi-bot` 依赖，并执行 Web/CLI 构建、Windows x64 打包、Android Release 签名校验、Cloudflare 身份验证和 R2 访问验证。生产部署仍由各项目自己的 deploy 命令执行，不会在环境安装时自动发布生产版本。
+`container/setup.sh` 会自动安装 `weiqi-dev`、`weiqi-worker` 与 `weiqi-bot` 依赖，并执行 Agent/Worker/TypeScript 编译、静态资源校验、Web/CLI 构建、Windows x64 打包、Android Release 签名校验、三个 Cloudflare Worker 的 dry-run、Cloudflare 身份验证和 R2 读写验证。生产部署仍由各项目自己的 deploy 命令执行，不会在环境安装时自动发布生产版本。
 
 `weiqi update` 只更新工作区干净的 Git 仓库，使用 fast-forward；遇到未提交修改、分叉或 detached HEAD 会停止该仓库更新，不会 reset、stash 或覆盖本地工作。
 
