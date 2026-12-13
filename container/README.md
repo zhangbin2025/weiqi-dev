@@ -62,7 +62,7 @@ weiqi shell
 ## 环境边界
 
 - 基础镜像固定 Ubuntu 24.04、Node.js 22.22.2、Python 3.12、OpenJDK 17；包含 Git、SSH client、jq、编译工具链、CMake 等通用工具。
-- Android Command-line Tools、SDK Platform、Build Tools 和 NDK 由 `container/setup.sh` 自动安装到持久化卷，并接受许可证；不需要手动运行 sdkmanager。`weiqi-photo` 的训练依赖仅在重新训练模型时需要，常规 Web 构建直接使用仓库签入的 ONNX 模型。Android 官方命令行工具当前要求 x86_64 Linux 容器；ARM 主机使用 amd64 容器平台。
+- Android Command-line Tools、SDK Platform、Build Tools、NDK 和固定版本的 Khronos OpenCL-Headers 由 `container/setup.sh` 自动安装到持久化卷，并接受许可证；KataGo Android 编译使用 `weiqi-bot` 已有的 ARM64 OpenCL 库作为链接输入，不需要手动准备 OpenCL 文件或运行 sdkmanager。`weiqi-photo` 的训练依赖仅在重新训练模型时需要，常规 Web 构建直接使用仓库签入的 ONNX 模型。Android 官方命令行工具当前要求 x86_64 Linux 容器；ARM 主机使用 amd64 容器平台。
 - 公开仓库可直接通过 HTTPS 克隆/拉取。 `weiqi-llm` 是私有仓库：宿主机需先配置 GitHub HTTPS 凭据，推荐使用权限为 600 的 `~/.git-credentials`。setup 会自动只读挂载该文件（也可通过 `WEIQI_GIT_CREDENTIALS=/path/to/file` 指定其他文件）；凭据不会进入镜像，也不会由容器写回。新机器只需配置一次凭据即可。
 - Git 用户配置从宿主机只读挂载；请在宿主机配置 `user.name` / `user.email`，容器提交时沿用该身份。项目源码直接挂载自宿主机工作区。
 - npm、pip、Android SDK 缓存及容器 HOME 使用命名卷。
