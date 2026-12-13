@@ -148,6 +148,8 @@ DOCKER_INFO="$(docker info 2>&1)" || {
   printf '%s\n' "$DOCKER_INFO" >&2
   exit 1
 }
+echo "Checking Docker registry access through the daemon proxy..."
+docker pull ubuntu:24.04 >/dev/null
 if [[ -n "${WEIQI_PROXY:-}" ]] && ! curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com; then
   echo "Host proxy cannot reach https://github.com; check WEIQI_PROXY." >&2; exit 1
 fi
