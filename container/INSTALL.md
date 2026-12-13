@@ -100,7 +100,7 @@ curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/contain
 
 **网络隔离说明：** host 网络意味着开发容器与宿主机共享网络命名空间，不再具有独立 bridge 网络隔离。仅建议在可信的个人开发机上使用。
 
-项目只管理自己的 Docker systemd drop-in，不覆盖其他 Docker 配置。之后取消 `WEIQI_PROXY` 并再次运行安装脚本，会移除该项目创建的 Docker 代理配置。
+项目只管理自己的 Docker systemd drop-in，不覆盖其他 Docker 配置。之后取消 `WEIQI_PROXY` 并再次运行安装脚本，会移除该项目创建的 Docker 代理配置，并按新的运行时环境更新容器。代理开关不会触发镜像重建；已有 `weiqi-dev:local` 镜像会直接复用。只有镜像不存在时才会构建。
 
 ## 4. 验证和启动 MCP Agent
 
@@ -133,4 +133,4 @@ cd ~/weiqi-build/weiqi-dev
 bash container/setup.sh
 ```
 
-源码和配置在宿主机工作区；容器重建不会删除源码及命名卷缓存。签名文件、GitHub 凭据和 Cloudflare/R2 凭据始终保留在宿主机，不进入镜像或 Git。
+源码和配置在宿主机工作区；容器实例因代理配置变化而重新创建，不会删除源码及命名卷缓存。代理开关不会重建镜像。只有修改 Dockerfile 或需要更新工具链镜像时，才显式运行 `WEIQI_REBUILD_IMAGE=1 bash container/setup.sh`。签名文件、GitHub 凭据和 Cloudflare/R2 凭据始终保留在宿主机，不进入镜像或 Git。
