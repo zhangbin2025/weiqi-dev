@@ -38,6 +38,8 @@ echo "[verify] Validating static extension assets"
 
 echo "[verify] Installing weiqi-bot dependencies"
 (cd "$BOT_ROOT" && npm ci --no-audit --no-fund)
+echo "[verify] TypeScript compiling weiqi-bot"
+(cd "$BOT_ROOT" && npm run build)
 echo "[verify] Building web application"
 (cd "$BOT_ROOT" && npm run build:web)
 echo "[verify] Building standalone CLI"
