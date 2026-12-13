@@ -22,7 +22,7 @@ fi
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl git
+sudo apt-get install -y ca-certificates curl git python3
 sudo install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /tmp/docker.asc
 sudo install -m 0644 /tmp/docker.asc /etc/apt/keyrings/docker.asc
