@@ -15,6 +15,9 @@ services:
         HTTPS_PROXY: ${WEIQI_PROXY:-}
         ALL_PROXY: ${WEIQI_PROXY:-}
         NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
+        http_proxy: ${WEIQI_PROXY:-}
+        https_proxy: ${WEIQI_PROXY:-}
+        no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
       network: host
       entitlements:
         - network.host
