@@ -122,7 +122,7 @@ docker exec -it weiqi-dev tail -n 50 /opt/weiqi-home/.config/weiqi-dev/agent.log
 docker exec -it weiqi-dev weiqi shell
 ```
 
-安装完成前会自动执行：weiqi-dev Agent 编译、weiqi-worker 编译、weiqi-assets 清单校验、weiqi-bot TypeScript/Web/CLI 构建、Windows x64 ZIP 打包、Android Release APK 构建与签名证书校验、Cloudflare Token 身份验证、Agent/bot/proxy 三个 Worker dry-run，以及 R2 Bucket 实际临时写入与清理检查。安装过程不会部署 Worker 或上传正式 APK/Windows 包；生产部署仍使用各项目自己的 deploy 命令。
+安装完成前会自动执行：weiqi-dev Agent 编译、weiqi-worker 编译、weiqi-assets 清单校验、weiqi-photo 模型与训练源码检查、weiqi-bot TypeScript/Web/CLI 构建、Windows x64 ZIP 打包、Android Release APK 构建与签名证书校验、KataGo Android 升级依赖 dry-run、Cloudflare Token 身份验证、Agent/bot/proxy 三个 Worker dry-run，以及 R2 Bucket 实际临时写入与清理检查。安装过程不会部署 Worker 或上传正式 APK/Windows 包；生产部署仍使用各项目自己的 deploy 命令。
 
 ## 5. 后续更新
 
