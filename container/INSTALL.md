@@ -41,7 +41,7 @@ docker buildx version
 
 ```bash
 sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt-get update
-sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt-get install -y ca-certificates curl git
+sudo env http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" HTTP_PROXY="$WEIQI_PROXY" HTTPS_PROXY="$WEIQI_PROXY" apt-get install -y ca-certificates curl git python3
 ```
 
 添加 Docker 软件源之后，再对其执行的两条 `apt-get update/install` 命令也使用相同的 `sudo env ...` 前缀。
