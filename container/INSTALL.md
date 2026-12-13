@@ -100,9 +100,29 @@ curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/contain
 
 **网络隔离说明：** host 网络意味着开发容器与宿主机共享网络命名空间，不再具有独立 bridge 网络隔离。仅建议在可信的个人开发机上使用。
 
-项目只管理自己的 Docker systemd drop-in，不覆盖其他 Docker 配置。之后取消 `WEIQI_PROXY` 并再次运行安装脚本，会移除该项目创建的 Docker 代理配置，并按新的运行时环境更新容器。代理开关不会触发镜像重建；已有 `weiqi-dev:local` 镜像会直接复用。只有镜像不存在时才会构建。
+项目只管理自己的 Docker systemd drop-in，不覆盖其他 Docker 配置。首次安装时，setup 会按 `WEIQI_PROXY` 配置 Docker daemon。日常容器代理切换请使用下文的轻量 `proxy-mode.sh`，无需再次运行安装脚本；切换不会触发镜像重建。
 
-## 4. 验证和启动 MCP Agent
+## 4. 运行时切换代理（无需重新安装）
+
+容器安装完成后，代理开关使用宿主机脚本完成。它只重新创建 `dev` 容器以刷新环境变量，不构建镜像、不安装 SDK、不更新项目、不运行构建验收，也不会修改 Agent 配置、Token 或命名卷。
+
+启用代理（每次在需要代理的终端中提供实际可用的代理地址）：
+
+```bash
+WEIQI_PROXY="http://127.0.0.1:1080" bash ~/weiqi-build/weiqi-dev/container/proxy-mode.sh on
+```
+
+关闭代理并清除容器内所有非空代理变量：
+
+```bash
+bash ~/weiqi-build/weiqi-dev/container/proxy-mode.sh off
+```
+
+脚本会复用安装时的工作区、签名文件、GitHub 凭据和 Cloudflare 环境文件路径，并使用 Compose 的 `--no-build --force-recreate` 更新容器。容器启动后 Agent supervisor 会自动重启并继承新的网络环境。
+
+注意：`docker restart weiqi-dev` 只重启旧容器，不会刷新其创建时保存的环境变量；切换代理必须运行上述脚本。该脚本不修改 Docker daemon 的代理配置；Docker 镜像拉取/构建代理仍由首次安装时的 Docker daemon 配置管理。
+
+## 5. 验证和启动 MCP Agent
 
 ```bash
 docker exec -it weiqi-dev weiqi doctor
@@ -130,7 +150,7 @@ docker exec -it weiqi-dev weiqi shell
 
 安装完成前会自动执行：weiqi-dev Agent 编译、weiqi-worker 编译、weiqi-assets 清单校验、weiqi-photo 模型与训练源码检查、weiqi-bot TypeScript/Web/CLI 构建、Windows x64 ZIP 打包、Android Release APK 构建与签名证书校验、KataGo Android 升级依赖 dry-run、Cloudflare Token 身份验证、Agent/bot/proxy 三个 Worker dry-run，以及 R2 Bucket 实际临时写入与清理检查。安装过程不会部署 Worker 或上传正式 APK/Windows 包；生产部署仍使用各项目自己的 deploy 命令。
 
-## 5. 后续更新
+## 6. 后续更新
 
 新终端会话需要代理时，只需重新设置 `WEIQI_PROXY`；setup 会自动更新环境仓库和所有项目，再执行：
 
