@@ -44,7 +44,7 @@ PY
   else
     # No WEIQI_PROXY means direct networking: discard inherited proxy state.
     unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
-    unset JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
+    unset NO_PROXY no_proxy JAVA_TOOL_OPTIONS NODE_USE_ENV_PROXY
   fi
 }
 
