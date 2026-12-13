@@ -2,6 +2,9 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+for tool in python3 git curl sudo; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Required host tool missing: $tool" >&2; exit 1; }
+done
 BASE_JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-}"
 source "$SCRIPT_DIR/lib/proxy.sh"
 weiqi_proxy_init
