@@ -157,14 +157,45 @@ cmd_doctor() {
       return 1
     fi
   done < <(repo_rows)
-  if [[ -n "${HTTPS_PROXY:-${https_proxy:-}}" ]]; then
+  local proxy_configured=0
+  [[ -n "${HTTP_PROXY:-}${HTTPS_PROXY:-}${ALL_PROXY:-}${http_proxy:-}${https_proxy:-}${all_proxy:-}" ]] && proxy_configured=1
+  if [[ "$proxy_configured" == "1" ]]; then
+    [[ -n "${HTTPS_PROXY:-${https_proxy:-}}" ]] || { echo "HTTPS proxy is missing." >&2; return 1; }
     [[ "${NODE_USE_ENV_PROXY:-}" == "1" ]] || { echo "NODE_USE_ENV_PROXY=1 is required when a proxy is configured." >&2; return 1; }
     [[ "${JAVA_TOOL_OPTIONS:-}" == *"-Dhttps.proxyHost="* ]] || { echo "Java proxy options are missing from JAVA_TOOL_OPTIONS." >&2; return 1; }
-    curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com || { echo "curl cannot reach GitHub through the configured proxy." >&2; return 1; }
-    node --input-type=module -e 'const r = await fetch("https://registry.npmjs.org/-/ping"); if (!r.ok) process.exit(1);' || { echo "Node.js fetch cannot reach npm through the configured proxy." >&2; return 1; }
-    python3 -c 'import urllib.request; urllib.request.urlopen("https://pypi.org/simple/pip/", timeout=15).read(1)' || { echo "Python urllib cannot reach PyPI through the configured proxy." >&2; return 1; }
-    echo "Proxy routes verified: curl, Node.js fetch, Python urllib; Java proxy properties configured."
+    echo "Network mode: proxy"
+  else
+    for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy NO_PROXY no_proxy; do
+      [[ -z "${!name:-}" ]] || { echo "Unexpected proxy variable remains in direct mode: $name" >&2; return 1; }
+    done
+    [[ -z "${JAVA_TOOL_OPTIONS:-}" ]] || { echo "JAVA_TOOL_OPTIONS must be empty in direct mode; refusing stale Java proxy options." >&2; return 1; }
+    [[ -z "${NODE_USE_ENV_PROXY:-}" ]] || { echo "NODE_USE_ENV_PROXY must be empty in direct mode." >&2; return 1; }
+    echo "Network mode: direct (no proxy variables)"
   fi
+
+  curl -fsS --connect-timeout 5 --max-time 20 -o /dev/null https://github.com || { echo "curl cannot reach GitHub in the selected network mode." >&2; return 1; }
+  node --input-type=module -e 'const r = await fetch("https://registry.npmjs.org/-/ping"); if (!r.ok) process.exit(1);' || { echo "Node.js fetch cannot reach npm in the selected network mode." >&2; return 1; }
+  python3 -c 'import urllib.request; urllib.request.urlopen("https://pypi.org/simple/pip/", timeout=20).read(1)' || { echo "Python urllib cannot reach PyPI in the selected network mode." >&2; return 1; }
+
+  # Exercise the JVM HTTP stack used by Gradle and Android tooling.
+  java_probe_dir="$(mktemp -d)"
+  cat > "$java_probe_dir/NetworkProbe.java" <<'JAVA'
+import java.net.URI;
+public class NetworkProbe {
+  public static void main(String[] args) throws Exception {
+    try (var in = URI.create("https://repo.maven.apache.org/maven2/").toURL().openStream()) {
+      if (in.read() < 0) throw new IllegalStateException("Empty Maven response");
+    }
+  }
+}
+JAVA
+  if ! javac "$java_probe_dir/NetworkProbe.java" || ! java -cp "$java_probe_dir" NetworkProbe; then
+    rm -rf "$java_probe_dir"
+    echo "Java cannot reach Maven Central in the selected network mode." >&2
+    return 1
+  fi
+  rm -rf "$java_probe_dir"
+  echo "Network routes verified: curl/GitHub, Node/npm, Python/PyPI and Java/Maven Central."
   if git config --global --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
     echo 'Git author: configured'
   else
@@ -200,7 +231,7 @@ cmd_agent_install() {
     chmod 0600 "$CONFIG"
     node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(typeof c.token!=="string" || c.token.length<32) throw new Error("Existing Agent config has no valid token"); fs.writeFileSync(process.argv[2],c.token+"\n",{mode:0o600});' "$CONFIG" "$AGENT_TOKEN_TMP"
   else
-    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://weiqi-dev.195021300.workers.dev/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$AGENT_TOKEN_TMP"
+    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://dev.weiqi.lol/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$AGENT_TOKEN_TMP"
   fi
 
   echo "[agent] Syncing authentication with Cloudflare"
