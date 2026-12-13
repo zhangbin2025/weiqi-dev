@@ -39,7 +39,7 @@ echo "[verify] Building standalone CLI"
 (cd "$BOT_ROOT" && npm run build:cli)
 
 echo "[verify] Building Windows x64 package, Android Release APK, and checking R2 write access"
-(cd "$BOT_ROOT" && npm run deploy:apps -- --check)
+(cd "$BOT_ROOT" && npm run deploy:check)
 
 echo "[verify] Validating Cloudflare authentication"
 (
