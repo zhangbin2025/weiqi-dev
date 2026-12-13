@@ -44,8 +44,6 @@ echo "[verify] Installing weiqi-bot dependencies"
 (cd "$BOT_ROOT" && npm ci --no-audit --no-fund)
 echo "[verify] TypeScript compiling weiqi-bot"
 (cd "$BOT_ROOT" && npm run build)
-echo "[verify] Building web application"
-(cd "$BOT_ROOT" && npm run build:web)
 echo "[verify] Building standalone CLI"
 (cd "$BOT_ROOT" && npm run build:cli)
 
@@ -57,11 +55,8 @@ echo "[verify] Validating Cloudflare authentication"
   cd "$BOT_ROOT/devtools/deployment/cloudflare"
   bash "$CLOUDFLARE_ENV" npx --yes wrangler@4.170.0 whoami
 )
-echo "[verify] Validating weiqi-bot Worker bundle without deploying"
-(
-  cd "$BOT_ROOT/devtools/deployment/cloudflare"
-  bash "$CLOUDFLARE_ENV" npx --yes wrangler@4.170.0 deploy --dry-run
-)
+echo "[verify] Validating complete weiqi-bot web asset sync and Worker deployment path without publishing"
+bash "$CLOUDFLARE_ENV" node "$BOT_ROOT/devtools/deployment/cloudflare/deploy.mjs" --check
 echo "[verify] Validating weiqi-proxy Worker bundle without deploying"
 (
   cd "$PROXY_ROOT"
