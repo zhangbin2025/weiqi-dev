@@ -4,9 +4,9 @@ set -euo pipefail
 weiqi_proxy_init() {
   if [[ -n "${WEIQI_PROXY:-}" ]]; then
     case "$WEIQI_PROXY" in
-      http://*|https://*) ;;
+      http://*) ;;
       *)
-        echo "WEIQI_PROXY must be an http:// or https:// URL." >&2
+        echo "WEIQI_PROXY must be an unauthenticated http:// proxy URL." >&2
         return 1
         ;;
     esac
@@ -24,8 +24,10 @@ from urllib.parse import urlsplit
 import sys
 
 proxy = urlsplit(sys.argv[1])
-if not proxy.hostname:
-    raise SystemExit("WEIQI_PROXY must include a proxy host")
+if proxy.scheme != "http" or not proxy.hostname:
+    raise SystemExit("WEIQI_PROXY must be an http:// proxy URL")
+if proxy.username is not None or proxy.password is not None:
+    raise SystemExit("Authenticated proxy URLs are not supported by the Java/Gradle toolchain")
 port = proxy.port or (443 if proxy.scheme == "https" else 80)
 host = proxy.hostname
 no_proxy = "|".join(item.strip() for item in sys.argv[2].split(",") if item.strip())
