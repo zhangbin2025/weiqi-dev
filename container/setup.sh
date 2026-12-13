@@ -2,6 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BASE_JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-}"
 source "$SCRIPT_DIR/lib/proxy.sh"
 weiqi_proxy_init
 WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -152,6 +153,7 @@ git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DI
 
 # Reload the freshly updated proxy implementation before building the image.
 source "$SCRIPT_DIR/lib/proxy.sh"
+export JAVA_TOOL_OPTIONS="$BASE_JAVA_TOOL_OPTIONS"
 weiqi_proxy_init
 
 export WEIQI_GIT_CONFIG_COUNT=2
