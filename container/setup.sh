@@ -197,4 +197,4 @@ echo
 echo 'WeiQi development container is ready.'
 echo 'Enter it with: docker exec -it weiqi-dev weiqi shell'
 echo 'Check projects with: docker exec -it weiqi-dev weiqi status'
-echo 'Project dependencies, web/CLI builds, Windows packaging, Android release signing, Cloudflare auth and R2 access were verified.'
+echo 'Project compilation, web/CLI builds, Windows packaging, Android release signing, Cloudflare Worker dry-runs and R2 write access were verified.'
