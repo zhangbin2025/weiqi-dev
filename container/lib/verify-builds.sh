@@ -64,4 +64,13 @@ echo "[verify] Validating weiqi-proxy Worker bundle without deploying"
   bash "$CLOUDFLARE_ENV" npx --yes wrangler@4.170.0 deploy --dry-run
 )
 
+echo "[verify] Confirming builds left every source checkout clean"
+for dir in "$DEV_ROOT" "$BOT_ROOT" "$WORKER_ROOT" "$PROXY_ROOT" "$ASSETS_ROOT" "$WORKSPACE/weiqi-photo" "$WORKSPACE/weiqi-llm"; do
+  if [[ -n "$(git -C "$dir" status --porcelain)" ]]; then
+    echo "[verify] Build left source changes in $dir; refusing to report a clean environment." >&2
+    git -C "$dir" status --short >&2
+    exit 1
+  fi
+done
+
 echo "[verify] All local build, signing, Cloudflare and R2 checks passed."
