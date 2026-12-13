@@ -24,6 +24,11 @@ echo "[verify] Installing weiqi-dev workspace dependencies"
 (cd "$DEV_ROOT" && npm ci --no-audit --no-fund)
 echo "[verify] Building Agent and shared packages"
 (cd "$DEV_ROOT" && npm run build)
+echo "[verify] Validating weiqi-dev Agent Worker bundle without deploying"
+(
+  cd "$DEV_ROOT/apps/cloudflare"
+  bash "$CLOUDFLARE_ENV" "$DEV_ROOT/node_modules/.bin/wrangler" deploy --dry-run
+)
 
 echo "[verify] Installing and building weiqi-worker"
 (cd "$WORKER_ROOT" && npm ci --no-audit --no-fund && npm run build)
@@ -44,7 +49,7 @@ echo "[verify] Building Windows x64 package, Android Release APK, and checking R
 echo "[verify] Validating Cloudflare authentication"
 (
   cd "$BOT_ROOT/devtools/deployment/cloudflare"
-  bash "$CLOUDFLARE_ENV" npx --yes wrangler@4 whoami
+  bash "$CLOUDFLARE_ENV" npx --yes wrangler@4.170.0 whoami
 )
 echo "[verify] Validating weiqi-bot Worker bundle without deploying"
 (
