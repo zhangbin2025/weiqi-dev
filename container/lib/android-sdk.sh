@@ -47,5 +47,19 @@ for required in "$SDK_ROOT/platform-tools/adb" "$SDK_ROOT/platforms/android-36/a
   if [[ ! -x "$required" && ! -f "$required" ]]; then echo "[android-sdk] Required SDK component is missing after installation: $required" >&2; exit 1; fi
 done
 
+OPENCL_HEADERS_COMMIT="a98488062f50c77c3e2edaf9c4f8dca7c41781ec"
+OPENCL_HEADERS_DIR="$SDK_ROOT/weiqi-deps/OpenCL-Headers-$OPENCL_HEADERS_COMMIT"
+if [[ ! -s "$OPENCL_HEADERS_DIR/CL/cl.h" ]]; then
+  echo "[android-sdk] Installing pinned Khronos OpenCL headers..."
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 15 "https://codeload.github.com/KhronosGroup/OpenCL-Headers/tar.gz/$OPENCL_HEADERS_COMMIT" -o "$tmp/opencl-headers.tar.gz"
+  mkdir -p "$OPENCL_HEADERS_DIR"
+  tar -xzf "$tmp/opencl-headers.tar.gz" --strip-components=1 -C "$OPENCL_HEADERS_DIR"
+  rm -rf "$tmp"
+  trap - EXIT
+fi
+[[ -s "$OPENCL_HEADERS_DIR/CL/cl.h" ]] || { echo "[android-sdk] OpenCL headers installation failed." >&2; exit 1; }
+echo "[android-sdk] OpenCL headers ready: $OPENCL_HEADERS_DIR"
 echo "[android-sdk] Android SDK is ready at $SDK_ROOT"
 "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list_installed | sed -n '1,100p'
