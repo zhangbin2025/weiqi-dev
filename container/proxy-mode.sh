@@ -108,7 +108,7 @@ done
 }
 
 if [[ "$mode" == "off" ]]; then
-  remaining="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' weiqi-dev | grep -Ei '^(http_proxy|https_proxy|all_proxy|no_proxy|java_tool_options|node_use_env_proxy)=' || true)"
+  remaining="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' weiqi-dev | grep -Ei '^(http_proxy|https_proxy|all_proxy|no_proxy|java_tool_options|node_use_env_proxy)=.+' || true)"
   [[ -z "$remaining" ]] || {
     echo "Unexpected proxy-related environment remains in the recreated container:" >&2
     printf '%s\n' "$remaining" >&2
