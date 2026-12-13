@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Compose represents an unset WEIQI_PROXY as empty environment values.
+# Java sdkmanager treats an empty HTTP(S)_PROXY as a malformed URL, so
+# remove empty proxy variables while preserving configured proxy values.
+for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy NO_PROXY no_proxy JAVA_TOOL_OPTIONS; do
+  if [[ -z "${!name:-}" ]]; then
+    unset "$name"
+  fi
+done
+
 SDK_ROOT="${ANDROID_HOME:-/opt/android-sdk}"
 CMDLINE_TOOLS_REVISION="15859902"
 CMDLINE_TOOLS_SHA256="4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583"
