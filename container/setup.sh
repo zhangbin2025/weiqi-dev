@@ -171,6 +171,10 @@ install -m 0644 "$HOST_CA_BUNDLE" "$BUILD_CA_DIR/ca-certificates.crt"
 
 "${COMPOSE[@]}" build dev
 "${COMPOSE[@]}" up -d dev
+
+# Bootstrap Android SDK after the named SDK volume is mounted.
+"${COMPOSE[@]}" exec -T dev bash /workspace/weiqi-dev/container/lib/android-sdk.sh
+
 "${COMPOSE[@]}" exec -T dev weiqi init
 "${COMPOSE[@]}" exec -T dev weiqi update
 "${COMPOSE[@]}" exec -T dev weiqi doctor
