@@ -38,7 +38,7 @@ services:
       all_proxy: ${WEIQI_PROXY:-}
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}
-      NODE_USE_ENV_PROXY: "1"
+      NODE_USE_ENV_PROXY: ${WEIQI_PROXY:+1}
       TZ: Asia/Shanghai
       GIT_TERMINAL_PROMPT: "0"
       GIT_CONFIG_COUNT: "2"
