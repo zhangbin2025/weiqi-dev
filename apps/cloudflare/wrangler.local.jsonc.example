@@ -18,6 +18,6 @@
     { "tag": "v1", "new_sqlite_classes": ["DeviceBridge"] }
   ],
   "routes": [
-    { "pattern": "worker.example.com", "custom_domain": true }
+    { "pattern": "dev.weiqi.lol", "custom_domain": true }
   ]
 }
