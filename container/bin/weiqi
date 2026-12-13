@@ -135,6 +135,12 @@ cmd_doctor() {
   [[ -x "$sdk_root/platform-tools/adb" ]] || { echo "adb is not executable" >&2; return 1; }
   [[ -x "$sdk_root/build-tools/35.0.0/apksigner" ]] || { echo "apksigner is missing or not executable" >&2; return 1; }
   echo "Android SDK/NDK: ready ($sdk_root)"
+  local opencl_headers="${OPENCL_HEADERS:-$sdk_root/weiqi-deps/OpenCL-Headers-a98488062f50c77c3e2edaf9c4f8dca7c41781ec}"
+  local opencl_stub="${OPENCL_STUB:-$WORKSPACE/weiqi-bot/clients/app/android/app/src/main/jniLibs/arm64-v8a/libOpenCL.so}"
+  [[ -s "$opencl_headers/CL/cl.h" ]] || { echo "OpenCL headers missing: $opencl_headers/CL/cl.h" >&2; return 1; }
+  [[ -s "$opencl_stub" ]] || { echo "OpenCL link library missing: $opencl_stub" >&2; return 1; }
+  file "$opencl_stub" | grep -q "ARM aarch64" || { echo "OpenCL link library is not an ARM64 Android ELF: $opencl_stub" >&2; return 1; }
+  echo "KataGo Android OpenCL build inputs: ready"
   local artifact
   for artifact in "$WORKSPACE/weiqi-worker/dist/assets/worker.js" "$WORKSPACE/weiqi-bot/dist-web/index.html" "$WORKSPACE/weiqi-bot/dist/weiqi-bot" "$WORKSPACE/weiqi-bot/clients/app/android/app/build/outputs/apk/release/app-release.apk"; do
     [[ -s "$artifact" ]] || { echo "Verified build artifact missing: $artifact" >&2; return 1; }
