@@ -14,6 +14,33 @@ weiqi_proxy_init() {
     export http_proxy="$WEIQI_PROXY" https_proxy="$WEIQI_PROXY" all_proxy="$WEIQI_PROXY"
     NO_PROXY="${NO_PROXY:-localhost,127.0.0.1}"
     export NO_PROXY no_proxy="$NO_PROXY"
+
+    # Translate the configured proxy URL into JVM system properties.
+    # Compose passes this value into the container so every Java process,
+    # including Gradle Wrapper, uses the same WEIQI_PROXY endpoint.
+    local java_proxy_options
+    java_proxy_options="$(python3 - "$WEIQI_PROXY" "$NO_PROXY" <<'PY'
+from urllib.parse import urlsplit
+import sys
+
+proxy = urlsplit(sys.argv[1])
+if not proxy.hostname:
+    raise SystemExit("WEIQI_PROXY must include a proxy host")
+port = proxy.port or (443 if proxy.scheme == "https" else 80)
+host = proxy.hostname
+no_proxy = "|".join(item.strip() for item in sys.argv[2].split(",") if item.strip())
+options = [
+    "-Dhttp.proxyHost=" + host,
+    "-Dhttp.proxyPort=" + str(port),
+    "-Dhttps.proxyHost=" + host,
+    "-Dhttps.proxyPort=" + str(port),
+]
+if no_proxy:
+    options.append("-Dhttp.nonProxyHosts=" + no_proxy)
+print(" ".join(options))
+PY
+)"
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$java_proxy_options"
   fi
 }
 
