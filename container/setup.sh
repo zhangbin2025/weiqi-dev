@@ -33,8 +33,10 @@ target = Path(sys.argv[1]).expanduser()
 workspace = Path(sys.argv[2])
 allowed = {
     "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID",
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
+    "R2_ACCOUNT_ID",
 }
 
 def parse(path):
@@ -148,6 +150,10 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
 fi
 git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
 
+# Reload the freshly updated proxy implementation before building the image.
+source "$SCRIPT_DIR/lib/proxy.sh"
+weiqi_proxy_init
+
 export WEIQI_GIT_CONFIG_COUNT=2
 if [[ -n "${WEIQI_PROXY:-}" ]]; then echo "Using WEIQI_PROXY for host, Docker build, and container traffic."; else echo "No WEIQI_PROXY set; using direct network access."; fi
 
@@ -177,10 +183,13 @@ install -m 0644 "$HOST_CA_BUNDLE" "$BUILD_CA_DIR/ca-certificates.crt"
 
 "${COMPOSE[@]}" exec -T dev weiqi init
 "${COMPOSE[@]}" exec -T dev weiqi update
+
+# Install project dependencies and run real build/signing/deployment checks.
+"${COMPOSE[@]}" exec -T dev bash /workspace/weiqi-dev/container/lib/verify-builds.sh
 "${COMPOSE[@]}" exec -T dev weiqi doctor
 
 echo
 echo 'WeiQi development container is ready.'
 echo 'Enter it with: docker exec -it weiqi-dev weiqi shell'
 echo 'Check projects with: docker exec -it weiqi-dev weiqi status'
-echo 'Install dependencies and build each project using its own documented commands.'
+echo 'Project dependencies, web/CLI builds, Windows packaging, Android release signing, Cloudflare auth and R2 access were verified.'
