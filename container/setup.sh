@@ -164,8 +164,19 @@ if [[ "${WEIQI_SETUP_REEXEC:-}" != "1" ]]; then
   exec bash "$SCRIPT_DIR/setup.sh"
 fi
 
-echo "Checking Docker registry access through the daemon proxy..."
-docker pull ubuntu:24.04 >/dev/null
+# Reuse the local base image. Only contact Docker Hub when it is genuinely
+# missing and an explicit proxy has been configured.
+if ! docker image inspect ubuntu:24.04 >/dev/null 2>&1; then
+  if [[ -z "${WEIQI_PROXY:-}" ]]; then
+    echo "Required base image ubuntu:24.04 is not available locally." >&2
+    echo "Set WEIQI_PROXY to allow Docker to download it, or import the image first." >&2
+    exit 1
+  fi
+  echo "Local ubuntu:24.04 image is missing; downloading it through WEIQI_PROXY..."
+  docker pull ubuntu:24.04
+else
+  echo "Using cached local base image ubuntu:24.04; skipping Docker Hub."
+fi
 
 export WEIQI_GIT_CONFIG_COUNT=2
 if [[ -n "${WEIQI_PROXY:-}" ]]; then echo "Using WEIQI_PROXY for host, Docker build, and container traffic."; else echo "No WEIQI_PROXY set; using direct network access."; fi
@@ -187,7 +198,7 @@ mkdir -m 0700 "$BUILD_CA_DIR"
 trap 'rm -rf -- "$BUILD_CA_DIR"' EXIT
 install -m 0644 "$HOST_CA_BUNDLE" "$BUILD_CA_DIR/ca-certificates.crt"
 
-"${COMPOSE[@]}" build dev
+"${COMPOSE[@]}" build --pull=false dev
 "${COMPOSE[@]}" up -d dev
 
 # Bootstrap Android SDK after the named SDK volume is mounted.
