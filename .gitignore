@@ -44,5 +44,8 @@ agent.json
 *.db
 .state/
 
+# Temporary Docker build bootstrap material
+container/.build-bootstrap/
+
 # Private deployment configuration
 wrangler.local.jsonc
