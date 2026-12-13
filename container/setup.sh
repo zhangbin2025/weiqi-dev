@@ -33,10 +33,8 @@ target = Path(sys.argv[1]).expanduser()
 workspace = Path(sys.argv[2])
 allowed = {
     "CLOUDFLARE_API_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID",
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
-    "R2_ACCOUNT_ID",
 }
 
 def parse(path):
