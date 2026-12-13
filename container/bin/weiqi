@@ -42,7 +42,8 @@ cmd_init() {
       fi
       echo "[keep] $name already exists"
     elif [[ -e "$dir" ]]; then
-      echo "[skip] $name exists but is not a Git repository: $dir" >&2
+      echo "[error] $name exists but is not a Git repository: $dir" >&2
+      return 1
     elif [[ "$url" == "-" ]]; then
       echo "[manual] $name has no configured GitHub remote; preserving as local-only"
     else
@@ -116,6 +117,11 @@ cmd_doctor() {
   python3 --version
   git --version
   java -version 2>&1 | head -1
+  for tool in curl unzip zip cmake wine rclone; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "Required tool missing: $tool" >&2; return 1; }
+  done
+  wine --version
+  rclone version | head -1
   local sdk_root="${ANDROID_HOME:-/opt/android-sdk}"
   local ndk_version="${ANDROID_NDK_VERSION:-27.1.12297006}"
   local required
@@ -128,6 +134,89 @@ cmd_doctor() {
   echo "Android SDK: ready ($sdk_root)"
   printf 'Workspace: %s\n' "$WORKSPACE"
   [[ -d "$WORKSPACE" ]] || { echo 'Workspace directory is missing' >&2; return 1; }
+  local name url dir
+  while IFS= --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
+    echo 'Git author: configured'
+  else
+    echo 'Git author: configure user.name and user.email on the host before committing'
+  fi
+}
+
+
+AGENT_TOKEN_TMP=""
+trap 'if [[ -n "${AGENT_TOKEN_TMP:-}" ]]; then rm -f -- "$AGENT_TOKEN_TMP"; fi' EXIT
+
+cmd_agent_install() {
+  local ROOT STATE_DIR CONFIG
+  ROOT="$(cd "$CONTAINER_DIR/.." && pwd)"
+  STATE_DIR="$HOME/.config/weiqi-dev"
+  CONFIG="$STATE_DIR/agent.json"
+  mkdir -p "$STATE_DIR"
+  chmod 0700 "$STATE_DIR"
+  [[ ! -L "$CONFIG" ]] || { echo "[agent] Refusing symlink config: $CONFIG" >&2; return 1; }
+
+  if [[ ! -x "$ROOT/node_modules/.bin/wrangler" || ! -x "$ROOT/node_modules/.bin/tsc" ]]; then
+    echo "[agent] Installing project dependencies"
+    (cd "$ROOT" && npm ci)
+  fi
+
+  echo "[agent] Building Agent"
+  (cd "$ROOT" && npm run build --workspace @weiqi-dev/protocol && npm run build --workspace @weiqi-dev/agent)
+
+  AGENT_TOKEN_TMP="$(mktemp "$STATE_DIR/.agent-token.XXXXXX")"
+  chmod 0600 "$AGENT_TOKEN_TMP"
+
+  if [[ -s "$CONFIG" ]]; then
+    chmod 0600 "$CONFIG"
+    node -e 'const fs=require("node:fs"); const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(typeof c.token!=="string" || c.token.length<32) throw new Error("Existing Agent config has no valid token"); fs.writeFileSync(process.argv[2],c.token+"\n",{mode:0o600});' "$CONFIG" "$AGENT_TOKEN_TMP"
+  else
+    node -e 'const fs=require("node:fs"); const crypto=require("node:crypto"); const configPath=process.argv[1]; const tokenPath=process.argv[2]; const token=crypto.randomBytes(32).toString("hex"); fs.writeFileSync(tokenPath,token+"\n",{mode:0o600}); const config={workerUrl:"wss://weiqi-dev.195021300.workers.dev/agent/connect",deviceId:"weiqi-dev",token,workspaces:[{id:"workspace",path:"/workspace"}],enableCommandExecution:true,allowedCommands:["*"]}; fs.writeFileSync(configPath,JSON.stringify(config,null,2)+"\n",{mode:0o600}); fs.chmodSync(configPath,0o600);' "$CONFIG" "$AGENT_TOKEN_TMP"
+  fi
+
+  echo "[agent] Syncing authentication with Cloudflare"
+  (cd "$ROOT/apps/cloudflare" && bash ../../scripts/with-cloudflare-env.sh ../../node_modules/.bin/wrangler secret put AGENT_TOKEN < "$AGENT_TOKEN_TMP")
+  (cd "$ROOT" && npm run deploy --workspace @weiqi-dev/cloudflare)
+
+  echo "[agent] Starting background supervisor"
+  nohup "$CONTAINER_DIR/bin/agent-supervisor.sh" >> "$STATE_DIR/agent.log" 2>&1 </dev/null &
+  echo "[agent] Installed. Check connection with: tail -n 30 $STATE_DIR/agent.log"
+}
+
+case "${1:-}" in
+  init) cmd_init ;;
+  update) shift; cmd_update "$@" ;;
+  status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  shell) exec bash -l ;;
+  agent)
+    shift
+    case "${1:-}" in
+      install) shift; [[ $# -eq 0 ]] || { echo "Usage: weiqi agent install" >&2; exit 2; }; cmd_agent_install ;;
+      *) echo "Usage: weiqi agent install" >&2; exit 2 ;;
+    esac
+    ;;
+  help|-h|--help|'') usage ;;
+  *) usage >&2; exit 2 ;;
+esac
+\t' read -r name url; do
+    dir="$(project_dir "$name")"
+    if [[ "$url" != "-" && ! -d "$dir/.git" ]]; then
+      echo "Required repository is missing or not a Git checkout: $dir" >&2
+      return 1
+    fi
+  done < <(repo_rows)
+  if [[ -n "${HTTPS_PROXY:-${https_proxy:-}}" ]]; then
+    curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null https://github.com || {
+      echo "Configured container proxy cannot reach GitHub." >&2
+      return 1
+    }
+    echo "HTTPS proxy: reachable"
+    if [[ "${JAVA_TOOL_OPTIONS:-}" != *"-Dhttps.proxyHost="* ]]; then
+      echo "Java proxy options are missing from JAVA_TOOL_OPTIONS." >&2
+      return 1
+    fi
+    echo "Java proxy: configured"
+  fi
   if git config --global --get user.name >/dev/null && git config --global --get user.email >/dev/null; then
     echo 'Git author: configured'
   else
