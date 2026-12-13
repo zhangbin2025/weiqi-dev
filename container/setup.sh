@@ -7,6 +7,7 @@ source "$SCRIPT_DIR/lib/proxy.sh"
 weiqi_proxy_init
 WEIQI_DEV_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEIQI_WORKSPACE="${WEIQI_WORKSPACE:-$(cd "$WEIQI_DEV_DIR/../" && pwd)}"
+WEIQI_WORKSPACE="$(cd "$WEIQI_WORKSPACE" && pwd)"
 export WEIQI_WORKSPACE
 export WEIQI_UID="$(id -u)"
 export WEIQI_GID="${WEIQI_GID:-$(id -g "$(id -un)")}"
