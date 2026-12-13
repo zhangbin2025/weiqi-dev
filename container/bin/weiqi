@@ -236,7 +236,7 @@ cmd_agent_install() {
 
   # Normalize the endpoint on every install while preserving the existing device
   # identity and token. Never rotate or print the MCP/Agent token here.
-  node -e 'const fs=require("node:fs"); const p=process.argv[1]; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.workerUrl="wss://dev.weiqi.lol/agent/connect"; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\\n",{mode:0o600}); fs.chmodSync(p,0o600);' "$CONFIG"
+  node -e 'const fs=require("node:fs"); const p=process.argv[1]; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.workerUrl="wss://dev.weiqi.lol/agent/connect"; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n",{mode:0o600}); fs.chmodSync(p,0o600);' "$CONFIG"
 
   echo "[agent] Syncing authentication with Cloudflare"
   (cd "$ROOT/apps/cloudflare" && bash ../../scripts/with-cloudflare-env.sh ../../node_modules/.bin/wrangler secret put AGENT_TOKEN < "$AGENT_TOKEN_TMP")
