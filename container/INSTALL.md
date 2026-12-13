@@ -75,12 +75,14 @@ touch ~/.config/weiqi-dev/.env
 chmod 600 ~/.config/weiqi-dev/.env
 ```
 
-文件只配置以下三个变量：
+文件配置以下变量（两个 Account ID 可选；R2_ACCOUNT_ID 未配置时使用项目默认账号）：
 
 ```dotenv
 CLOUDFLARE_API_TOKEN=...
+CLOUDFLARE_ACCOUNT_ID=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
+R2_ACCOUNT_ID=...
 ```
 
 代理变量不写入该凭据文件。
@@ -92,7 +94,7 @@ set -o pipefail
 curl -fsSL https://raw.githubusercontent.com/zhangbin2025/weiqi-dev/main/container/bootstrap-clean.sh | bash
 ```
 
-脚本会先配置 Docker daemon 代理并验证 `hello-world` 镜像拉取，再克隆仓库、构建启动容器、初始化项目和检查环境。默认工作区为 `~/weiqi-build`，可预先设置 `WEIQI_WORKSPACE` 自定义。
+脚本会先配置 Docker daemon 代理并验证镜像拉取，再克隆仓库、构建启动容器、安装 Android SDK/NDK、初始化全部项目、安装项目依赖，并执行真实的构建与发布链路验收。默认工作区为 `~/weiqi-build`，可预先设置 `WEIQI_WORKSPACE` 自定义。
 
 代理自动用于宿主机 Git/curl、Docker daemon 镜像拉取、Docker build 和容器运行时。容器采用 host 网络，直接复用宿主机网络与本机代理，不需要网关探测、转发脚本或额外后台服务。镜像构建也需要 BuildKit 的 host 网络授权，因此要求 Docker Compose 2.27.1 或更新版本；安装后由 setup 脚本检查版本。
 
@@ -120,7 +122,7 @@ docker exec -it weiqi-dev tail -n 50 /opt/weiqi-home/.config/weiqi-dev/agent.log
 docker exec -it weiqi-dev weiqi shell
 ```
 
-各项目依赖安装、测试、构建和发布，按对应项目自己的 README 执行。
+安装完成前会自动执行：weiqi-dev Agent 编译、weiqi-bot Web 构建、CLI 单文件打包、Windows x64 ZIP 打包、Android Release APK 构建与签名证书校验、Cloudflare Token 身份验证、Worker dry-run，以及 R2 Bucket 读写连通性检查。安装过程不会部署 Worker 或上传正式 APK/Windows 包；生产部署仍使用各项目自己的 deploy 命令。
 
 ## 5. 后续更新
 
