@@ -49,6 +49,8 @@ echo "[verify] Building standalone CLI"
 
 echo "[verify] Building Windows x64 package, Android Release APK, and checking R2 write access"
 (cd "$BOT_ROOT" && npm run deploy:check)
+echo "[verify] Checking KataGo Android source-upgrade prerequisites"
+(cd "$BOT_ROOT" && npm run upgrade:katago -- 1.18.0 --dry-run)
 
 echo "[verify] Validating Cloudflare authentication"
 (
