@@ -152,10 +152,12 @@ if [[ -n "$(git -C "$WEIQI_DEV_DIR" status --porcelain)" ]]; then
 fi
 git -c credential.helper="store --file=$WEIQI_GIT_CREDENTIALS" -C "$WEIQI_DEV_DIR" pull --ff-only
 
-# Reload the freshly updated proxy implementation before building the image.
-source "$SCRIPT_DIR/lib/proxy.sh"
-export JAVA_TOOL_OPTIONS="$BASE_JAVA_TOOL_OPTIONS"
-weiqi_proxy_init
+# Re-exec once from the just-updated checkout so this run uses the latest setup logic.
+if [[ "${WEIQI_SETUP_REEXEC:-}" != "1" ]]; then
+  export WEIQI_SETUP_REEXEC=1
+  export JAVA_TOOL_OPTIONS="$BASE_JAVA_TOOL_OPTIONS"
+  exec bash "$SCRIPT_DIR/setup.sh"
+fi
 
 export WEIQI_GIT_CONFIG_COUNT=2
 if [[ -n "${WEIQI_PROXY:-}" ]]; then echo "Using WEIQI_PROXY for host, Docker build, and container traffic."; else echo "No WEIQI_PROXY set; using direct network access."; fi
