@@ -28,7 +28,7 @@ if proxy.scheme != "http" or not proxy.hostname:
     raise SystemExit("WEIQI_PROXY must be an http:// proxy URL")
 if proxy.username is not None or proxy.password is not None:
     raise SystemExit("Authenticated proxy URLs are not supported by the Java/Gradle toolchain")
-port = proxy.port or (443 if proxy.scheme == "https" else 80)
+port = proxy.port or 80
 host = proxy.hostname
 no_proxy = "|".join(item.strip() for item in sys.argv[2].split(",") if item.strip())
 options = [
