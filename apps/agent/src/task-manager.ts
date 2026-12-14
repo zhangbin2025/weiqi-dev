@@ -1,6 +1,9 @@
 import { spawn, spawnSync, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
+import { appendFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 
 export type TaskState = "running" | "completed" | "failed" | "cancelled" | "timed_out";
 
@@ -165,7 +168,15 @@ export class TaskManager {
     const commandEnv = buildCommandEnvironment(process.env);
     const isGitPush = /(^|\/)git$/.test(options.executable) && options.args.some((arg) => arg === "push");
     const diagnostic = isGitPush ? gitPushCredentialDiagnostic(options.cwd, commandEnv) : "";
-    if (diagnostic) process.stdout.write(`[agent] ${new Date().toISOString()} ${diagnostic}`);
+    if (diagnostic) {
+      const logLine = `[agent] ${new Date().toISOString()} ${diagnostic}`;
+      try {
+        appendFileSync(path.join(homedir(), ".config/weiqi-dev/agent.log"), logLine, { encoding: "utf8" });
+      } catch (error) {
+        process.stderr.write(`[agent] failed to append Git push diagnostic to agent.log: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+      }
+      process.stdout.write(logLine);
+    }
     const child = spawn(options.executable, options.args, {
       cwd: options.cwd,
       shell: false,
