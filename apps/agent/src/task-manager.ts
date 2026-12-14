@@ -51,6 +51,40 @@ function signalProcessTree(child: ChildProcessByStdio<null, Readable, Readable>,
   child.kill(signal);
 }
 
+const COMMAND_ENV_KEYS = [
+  "PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR",
+  "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+  "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+  "GIT_TERMINAL_PROMPT"
+] as const;
+
+/** Build a deliberately restricted environment for Agent-launched commands. */
+export function buildCommandEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const key of COMMAND_ENV_KEYS) {
+    if (source[key] !== undefined) env[key] = source[key];
+  }
+  const rawCount = source.GIT_CONFIG_COUNT;
+  if (rawCount !== undefined && /^(0|[1-9]\\d*)$/.test(rawCount)) {
+    const count = Number(rawCount);
+    if (Number.isSafeInteger(count) && count <= 100) {
+      let complete = true;
+      for (let index = 0; index < count; index++) {
+        const keyName = `GIT_CONFIG_KEY_${index}`;
+        const valueName = `GIT_CONFIG_VALUE_${index}`;
+        if (source[keyName] === undefined || source[valueName] === undefined) {
+          complete = false;
+          break;
+        }
+        env[keyName] = source[keyName];
+        env[valueName] = source[valueName];
+      }
+      if (complete) env.GIT_CONFIG_COUNT = String(count);
+    }
+  }
+  return env;
+}
+
 function validateCommand(args: string[]): void {
   if (args.some((arg) => typeof arg !== "string" || arg.includes("\u0000"))) {
     throw new Error("Command arguments must be plain strings without NUL bytes");
@@ -89,15 +123,7 @@ export class TaskManager {
       windowsHide: true,
       detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        PATH: process.env.PATH ?? "/usr/bin:/bin",
-        HOME: process.env.HOME ?? "",
-        USER: process.env.USER ?? "",
-        LOGNAME: process.env.LOGNAME ?? "",
-        LANG: process.env.LANG ?? "C.UTF-8",
-        LC_ALL: process.env.LC_ALL ?? "",
-        TMPDIR: process.env.TMPDIR ?? "/tmp"
-      }
+      env: buildCommandEnvironment(process.env)
     });
     const record: TaskRecord = {
       id,
