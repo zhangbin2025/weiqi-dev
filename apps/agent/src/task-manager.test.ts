@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TaskManager } from "./task-manager.js";
+import { buildCommandEnvironment, TaskManager } from "./task-manager.js";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const createManager = (overrides: Partial<ConstructorParameters<typeof TaskManager>[0]> = {}) => new TaskManager({
@@ -11,6 +11,58 @@ const createManager = (overrides: Partial<ConstructorParameters<typeof TaskManag
 async function waitForTerminal(manager: TaskManager, id: string): Promise<void> {
   for (let attempt = 0; attempt < 100 && manager.status(id).state === "running"; attempt++) await wait(10);
 }
+
+describe("buildCommandEnvironment", () => {
+  it("passes Git credential configuration and proxy variables without leaking secrets", () => {
+    const env = buildCommandEnvironment({
+      PATH: "/usr/bin",
+      HOME: "/home/ubuntu",
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "credential.helper",
+      GIT_CONFIG_VALUE_0: "",
+      GIT_CONFIG_KEY_1: "credential.helper",
+      GIT_CONFIG_VALUE_1: "store --file=/opt/weiqi-home/.git-credentials",
+      HTTP_PROXY: "http://172.18.0.1:1081",
+      HTTPS_PROXY: "http://172.18.0.1:1081",
+      ALL_PROXY: "http://172.18.0.1:1081",
+      NO_PROXY: "localhost,127.0.0.1",
+      http_proxy: "http://172.18.0.1:1081",
+      https_proxy: "http://172.18.0.1:1081",
+      all_proxy: "http://172.18.0.1:1081",
+      no_proxy: "localhost,127.0.0.1",
+      MCP_TOKEN: "must-not-leak",
+      CLOUDFLARE_API_TOKEN: "must-not-leak"
+    });
+
+    expect(env).toMatchObject({
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "credential.helper",
+      GIT_CONFIG_VALUE_0: "",
+      GIT_CONFIG_KEY_1: "credential.helper",
+      GIT_CONFIG_VALUE_1: "store --file=/opt/weiqi-home/.git-credentials",
+      HTTP_PROXY: "http://172.18.0.1:1081",
+      HTTPS_PROXY: "http://172.18.0.1:1081",
+      ALL_PROXY: "http://172.18.0.1:1081",
+      NO_PROXY: "localhost,127.0.0.1",
+      http_proxy: "http://172.18.0.1:1081",
+      https_proxy: "http://172.18.0.1:1081",
+      all_proxy: "http://172.18.0.1:1081",
+      no_proxy: "localhost,127.0.0.1"
+    });
+    expect(env).not.toHaveProperty("MCP_TOKEN");
+    expect(env).not.toHaveProperty("CLOUDFLARE_API_TOKEN");
+  });
+
+  it("rejects incomplete or unreasonable indexed Git config", () => {
+    expect(buildCommandEnvironment({
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "credential.helper",
+      GIT_CONFIG_VALUE_0: "store",
+      GIT_CONFIG_KEY_1: "credential.helper"
+    })).not.toHaveProperty("GIT_CONFIG_COUNT");
+    expect(buildCommandEnvironment({ GIT_CONFIG_COUNT: "101" })).not.toHaveProperty("GIT_CONFIG_COUNT");
+  });
+});
 
 describe("TaskManager", () => {
   it("starts a process and captures output", async () => {
