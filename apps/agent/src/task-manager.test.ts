@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TaskManager } from "./task-manager.js";
+import { buildCommandEnvironment, TaskManager } from "./task-manager.js";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const createManager = (overrides: Partial<ConstructorParameters<typeof TaskManager>[0]> = {}) => new TaskManager({
