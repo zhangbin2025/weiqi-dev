@@ -106,13 +106,13 @@ export class AgentDispatcher {
         const executableName = path.basename(executable);
         const gitPushCandidate =
           (executableName === "git" && args.some((arg) => arg === "push")) ||
-          (["sh", "bash", "zsh"].includes(executableName) && args.some((arg) => /\\bgit\\s+push\\b/.test(arg)));
-        const commandLog = `[agent command.start] ${new Date().toISOString()} executable=${executableName} argsCount=${args.length} gitPushCandidate=${gitPushCandidate}\\n`;
+          (["sh", "bash", "zsh"].includes(executableName) && args.some((arg) => /\bgit\s+push\b/.test(arg)));
+        const commandLog = \`[agent command.start] \${new Date().toISOString()} executable=\${executableName} argsCount=\${args.length} gitPushCandidate=\${gitPushCandidate}\n\`;
         try {
           appendFileSync(path.join(homedir(), ".config/weiqi-dev/agent.log"), commandLog, { encoding: "utf8" });
         } catch (error) {
-          process.stderr.write(`[agent] failed to append command.start diagnostic: ${error instanceof Error ? error.message : "unknown error"}\\n`);
-        }
+          process.stderr.write(\`[agent] failed to append command.start diagnostic: \${error instanceof Error ? error.message : "unknown error"}\n\`);
+}
         process.stdout.write(commandLog);
         if (params.timeoutMs !== undefined && (typeof params.timeoutMs !== "number" || !Number.isInteger(params.timeoutMs))) {
           throw new Error("timeoutMs must be an integer");
