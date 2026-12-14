@@ -88,7 +88,7 @@ export function buildCommandEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proce
 /** Summarize credential helper output without ever returning credential values. */
 export function summarizeCredentialOutput(output: string): { usernameAvailable: boolean; passwordAvailable: boolean } {
   const fields = new Map<string, string>();
-  for (const line of output.split(/\\r?\\n/)) {
+  for (const line of output.split(/\r?\n/)) {
     const separator = line.indexOf("=");
     if (separator > 0) fields.set(line.slice(0, separator), line.slice(separator + 1));
   }
@@ -111,23 +111,23 @@ function gitPushCredentialDiagnostic(cwd: string, env: NodeJS.ProcessEnv): strin
   try {
     hostname = new URL(remoteUrl).hostname;
   } catch {
-    return "[agent git push diagnostic] origin is not an HTTPS URL; credential preflight skipped\\n";
+    return "[agent git push diagnostic] origin is not an HTTPS URL; credential preflight skipped\n";
   }
-  if (!hostname) return "[agent git push diagnostic] origin URL has no hostname; credential preflight skipped\\n";
+  if (!hostname) return "[agent git push diagnostic] origin URL has no hostname; credential preflight skipped\n";
 
   const helpers = spawnSync("git", ["config", "--get-all", "credential.helper"], {
     cwd, env, encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"]
   });
   const helperCount = helpers.status === 0
-    ? helpers.stdout.split(/\\r?\\n/).filter(Boolean).length
+    ? helpers.stdout.split(/\r?\n/).filter(Boolean).length
     : 0;
   const probe = spawnSync("git", ["credential", "fill"], {
     cwd, env, encoding: "utf8", timeout: 3000,
-    input: `protocol=https\\nhost=${hostname}\\n\\n`,
+    input: `protocol=https\nhost=${hostname}\n\n`,
     stdio: ["pipe", "pipe", "ignore"]
   });
   const summary = summarizeCredentialOutput(probe.status === 0 ? probe.stdout : "");
-  return `[agent git push diagnostic] host=${hostname} helperCount=${helperCount} credentialFillExit=${probe.status ?? "error"} usernameAvailable=${summary.usernameAvailable} passwordAvailable=${summary.passwordAvailable}\\n`;
+  return `[agent git push diagnostic] host=${hostname} helperCount=${helperCount} credentialFillExit=${probe.status ?? "error"} usernameAvailable=${summary.usernameAvailable} passwordAvailable=${summary.passwordAvailable}\n`;
 }
 
 function validateCommand(args: string[]): void {
@@ -163,7 +163,7 @@ export class TaskManager {
     const id = randomUUID();
     const now = new Date().toISOString();
     const commandEnv = buildCommandEnvironment(process.env);
-    const isGitPush = /(^|\\/)git$/.test(options.executable) && options.args.some((arg) => arg === "push");
+    const isGitPush = /(^|\/)git$/.test(options.executable) && options.args.some((arg) => arg === "push");
     const diagnostic = isGitPush ? gitPushCredentialDiagnostic(options.cwd, commandEnv) : "";
     const child = spawn(options.executable, options.args, {
       cwd: options.cwd,
