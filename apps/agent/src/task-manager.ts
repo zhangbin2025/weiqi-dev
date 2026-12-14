@@ -1,6 +1,9 @@
-import { spawn, type ChildProcessByStdio } from "node:child_process";
+import { spawn, spawnSync, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
+import { appendFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 
 export type TaskState = "running" | "completed" | "failed" | "cancelled" | "timed_out";
 
@@ -85,6 +88,51 @@ export function buildCommandEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proce
   return env;
 }
 
+/** Summarize credential helper output without ever returning credential values. */
+export function summarizeCredentialOutput(output: string): { usernameAvailable: boolean; passwordAvailable: boolean } {
+  const fields = new Map<string, string>();
+  for (const line of output.split(/\r?\n/)) {
+    const separator = line.indexOf("=");
+    if (separator > 0) fields.set(line.slice(0, separator), line.slice(separator + 1));
+  }
+  return {
+    usernameAvailable: Boolean(fields.get("username")),
+    passwordAvailable: Boolean(fields.get("password"))
+  };
+}
+
+/**
+ * Probe the exact environment and working directory used for a Git push.
+ * Only safe booleans/counts are returned; credential values are never logged.
+ */
+function gitPushCredentialDiagnostic(cwd: string, env: NodeJS.ProcessEnv): string {
+  const remote = spawnSync("git", ["remote", "get-url", "origin"], {
+    cwd, env, encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"]
+  });
+  const remoteUrl = remote.status === 0 ? remote.stdout.trim() : "";
+  let hostname = "";
+  try {
+    hostname = new URL(remoteUrl).hostname;
+  } catch {
+    return "[agent git push diagnostic] origin is not an HTTPS URL; credential preflight skipped\n";
+  }
+  if (!hostname) return "[agent git push diagnostic] origin URL has no hostname; credential preflight skipped\n";
+
+  const helpers = spawnSync("git", ["config", "--get-all", "credential.helper"], {
+    cwd, env, encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"]
+  });
+  const helperCount = helpers.status === 0
+    ? helpers.stdout.split(/\r?\n/).filter(Boolean).length
+    : 0;
+  const probe = spawnSync("git", ["credential", "fill"], {
+    cwd, env, encoding: "utf8", timeout: 3000,
+    input: `protocol=https\nhost=${hostname}\n\n`,
+    stdio: ["pipe", "pipe", "ignore"]
+  });
+  const summary = summarizeCredentialOutput(probe.status === 0 ? probe.stdout : "");
+  return `[agent git push diagnostic] host=${hostname} helperCount=${helperCount} credentialFillExit=${probe.status ?? "error"} usernameAvailable=${summary.usernameAvailable} passwordAvailable=${summary.passwordAvailable}\n`;
+}
+
 function validateCommand(args: string[]): void {
   if (args.some((arg) => typeof arg !== "string" || arg.includes("\u0000"))) {
     throw new Error("Command arguments must be plain strings without NUL bytes");
@@ -117,13 +165,25 @@ export class TaskManager {
     const timeoutMs = Math.min(Math.max(options.timeoutMs ?? this.maxCommandMs, 1000), this.maxCommandMs);
     const id = randomUUID();
     const now = new Date().toISOString();
+    const commandEnv = buildCommandEnvironment(process.env);
+    const isGitPush = /(^|\/)git$/.test(options.executable) && options.args.some((arg) => arg === "push");
+    const diagnostic = isGitPush ? gitPushCredentialDiagnostic(options.cwd, commandEnv) : "";
+    if (diagnostic) {
+      const logLine = `[agent] ${new Date().toISOString()} ${diagnostic}`;
+      try {
+        appendFileSync(path.join(homedir(), ".config/weiqi-dev/agent.log"), logLine, { encoding: "utf8" });
+      } catch (error) {
+        process.stderr.write(`[agent] failed to append Git push diagnostic to agent.log: ${error instanceof Error ? error.message : "unknown error"}\\n`);
+      }
+      process.stdout.write(logLine);
+    }
     const child = spawn(options.executable, options.args, {
       cwd: options.cwd,
       shell: false,
       windowsHide: true,
       detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
-      env: buildCommandEnvironment(process.env)
+      env: commandEnv
     });
     const record: TaskRecord = {
       id,
@@ -134,7 +194,7 @@ export class TaskManager {
       createdAt: now,
       updatedAt: now,
       exitCode: null,
-      output: Buffer.alloc(0),
+      output: Buffer.from(diagnostic, "utf8"),
       truncated: false,
       child,
       timer: null,

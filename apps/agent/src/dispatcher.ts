@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { appendFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { RpcRequestSchema, type RpcResponse } from "@weiqi-dev/protocol";
 import type { AgentConfig } from "./config.js";
@@ -100,6 +102,18 @@ export class AgentDispatcher {
           throw new Error("Command args must be an array of strings");
         }
         const args = params.args as string[];
+        // Log command metadata only; argument values may contain secrets.
+        const executableName = path.basename(executable);
+        const gitPushCandidate =
+          (executableName === "git" && args.some((arg) => arg === "push")) ||
+          (["sh", "bash", "zsh"].includes(executableName) && args.some((arg) => /\bgit\s+push\b/.test(arg)));
+        const commandLog = "[agent command.start] " + new Date().toISOString() + " executable=" + executableName + " argsCount=" + args.length + " gitPushCandidate=" + gitPushCandidate + "\n";
+        try {
+          appendFileSync(path.join(homedir(), ".config/weiqi-dev/agent.log"), commandLog, { encoding: "utf8" });
+        } catch (error) {
+          process.stderr.write("[agent] failed to append command.start diagnostic: " + (error instanceof Error ? error.message : "unknown error") + "\n");
+        }
+        process.stdout.write(commandLog);
         if (params.timeoutMs !== undefined && (typeof params.timeoutMs !== "number" || !Number.isInteger(params.timeoutMs))) {
           throw new Error("timeoutMs must be an integer");
         }

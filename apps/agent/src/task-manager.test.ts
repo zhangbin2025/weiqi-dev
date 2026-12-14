@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommandEnvironment, TaskManager } from "./task-manager.js";
+import { buildCommandEnvironment, summarizeCredentialOutput, TaskManager } from "./task-manager.js";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const createManager = (overrides: Partial<ConstructorParameters<typeof TaskManager>[0]> = {}) => new TaskManager({
@@ -61,6 +61,22 @@ describe("buildCommandEnvironment", () => {
       GIT_CONFIG_KEY_1: "credential.helper"
     })).not.toHaveProperty("GIT_CONFIG_COUNT");
     expect(buildCommandEnvironment({ GIT_CONFIG_COUNT: "101" })).not.toHaveProperty("GIT_CONFIG_COUNT");
+  });
+});
+
+describe("summarizeCredentialOutput", () => {
+  it("reports credential availability without exposing credential values", () => {
+    const result = summarizeCredentialOutput(
+      "protocol=https\nhost=github.com\nusername=private-user\npassword=super-secret-token\n"
+    );
+    expect(result).toEqual({ usernameAvailable: true, passwordAvailable: true });
+    expect(JSON.stringify(result)).not.toContain("private-user");
+    expect(JSON.stringify(result)).not.toContain("super-secret-token");
+  });
+
+  it("reports missing credentials safely", () => {
+    expect(summarizeCredentialOutput("protocol=https\nhost=github.com\n"))
+      .toEqual({ usernameAvailable: false, passwordAvailable: false });
   });
 });
 
