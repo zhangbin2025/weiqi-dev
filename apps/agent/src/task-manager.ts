@@ -65,7 +65,7 @@ export function buildCommandEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proce
     if (source[key] !== undefined) env[key] = source[key];
   }
   const rawCount = source.GIT_CONFIG_COUNT;
-  if (rawCount !== undefined && /^(0|[1-9]\\d*)$/.test(rawCount)) {
+  if (rawCount !== undefined && /^(0|[1-9]\d*)$/.test(rawCount)) {
     const count = Number(rawCount);
     if (Number.isSafeInteger(count) && count <= 100) {
       let complete = true;
