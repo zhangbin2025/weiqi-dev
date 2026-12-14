@@ -165,6 +165,7 @@ export class TaskManager {
     const commandEnv = buildCommandEnvironment(process.env);
     const isGitPush = /(^|\/)git$/.test(options.executable) && options.args.some((arg) => arg === "push");
     const diagnostic = isGitPush ? gitPushCredentialDiagnostic(options.cwd, commandEnv) : "";
+    if (diagnostic) process.stdout.write(`[agent] ${new Date().toISOString()} ${diagnostic}`);
     const child = spawn(options.executable, options.args, {
       cwd: options.cwd,
       shell: false,
