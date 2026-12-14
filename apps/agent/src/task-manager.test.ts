@@ -67,7 +67,7 @@ describe("buildCommandEnvironment", () => {
 describe("summarizeCredentialOutput", () => {
   it("reports credential availability without exposing credential values", () => {
     const result = summarizeCredentialOutput(
-      "protocol=https\\nhost=github.com\\nusername=private-user\\npassword=super-secret-token\\n"
+      "protocol=https\nhost=github.com\nusername=private-user\npassword=super-secret-token\n"
     );
     expect(result).toEqual({ usernameAvailable: true, passwordAvailable: true });
     expect(JSON.stringify(result)).not.toContain("private-user");
@@ -75,7 +75,7 @@ describe("summarizeCredentialOutput", () => {
   });
 
   it("reports missing credentials safely", () => {
-    expect(summarizeCredentialOutput("protocol=https\\nhost=github.com\\n"))
+    expect(summarizeCredentialOutput("protocol=https\nhost=github.com\n"))
       .toEqual({ usernameAvailable: false, passwordAvailable: false });
   });
 });
